@@ -292,6 +292,32 @@ html, body {
 .prog-spark svg { width: 100%; height: 40px; display: block; overflow: visible; }
 .prog-best { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 6px; }
 .prog-best b { color: var(--blue); }
+
+/* ── Generador de plan con IA ── */
+.plan-create {
+  margin: 8px 16px 0; padding: 12px; text-align: center; border-radius: 12px;
+  border: 1px dashed var(--border); color: var(--accent); font-size: 13px; font-weight: 600;
+  cursor: pointer; background: #c8f1350a;
+}
+.plan-create:active { transform: scale(0.99); }
+
+#generator { background: var(--bg); }
+.gen-header { padding: 52px 20px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; justify-content: space-between; }
+.gen-title { font-family: 'Bebas Neue', sans-serif; font-size: 32px; line-height: 1; }
+.gen-sub { font-size: 11px; color: var(--muted); margin-top: 4px; max-width: 220px; }
+.gen-scroll { flex: 1; overflow-y: auto; padding: 16px 16px calc(24px + var(--safe-bottom)); -webkit-overflow-scrolling: touch; }
+.gen-label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); margin: 14px 0 8px; }
+.gen-days { display: flex; gap: 8px; }
+.gen-day-chip { flex: 1; text-align: center; padding: 12px 0; background: var(--card); border: 1px solid var(--border); border-radius: 10px; font-family: 'Bebas Neue', sans-serif; font-size: 20px; cursor: pointer; }
+.gen-day-chip.active { border-color: var(--accent); color: var(--accent); background: #c8f1350d; }
+.gen-textarea { width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; color: var(--text); font-family: 'Inter', sans-serif; font-size: 14px; line-height: 1.5; resize: vertical; outline: none; caret-color: var(--accent); }
+.gen-textarea:focus { border-color: var(--accent); }
+.gen-hint { font-size: 11px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+.gen-btn { width: 100%; margin-top: 16px; padding: 16px; border: none; border-radius: 14px; background: var(--accent); color: #000; font-weight: 700; font-size: 15px; font-family: 'Inter', sans-serif; cursor: pointer; }
+.gen-btn:disabled { opacity: 0.6; }
+.gen-status { font-size: 13px; margin-top: 12px; text-align: center; color: var(--blue); line-height: 1.5; min-height: 18px; }
+.gen-status.err { color: var(--red); }
+.gen-disclaimer { font-size: 10px; color: var(--muted); margin-top: 20px; line-height: 1.5; text-align: center; }
 </style>
 </head>
 <body>
@@ -319,7 +345,12 @@ html, body {
       <div class="plan-opt-name">Nuevo</div>
       <div class="plan-opt-tag">Push / Pull / Legs</div>
     </div>
+    <div class="plan-opt" id="plan-opt-custom" style="display:none" onclick="switchPlan('custom')">
+      <div class="plan-opt-name" id="plan-opt-custom-name">Mi plan</div>
+      <div class="plan-opt-tag" id="plan-opt-custom-tag">IA</div>
+    </div>
   </div>
+  <div class="plan-create" id="plan-create-btn" onclick="openGenerator()">✨ Armar mi plan con IA</div>
   <div class="days-scroll" id="days-scroll"></div>
   <div class="quick-stats">
     <div class="stat-card" onclick="showScreen('progress')" style="cursor:pointer"><div class="stat-value"><span id="home-streak">0</span><span class="stat-flame"> 🔥</span></div><div class="stat-label">Racha días</div></div>
@@ -398,6 +429,33 @@ html, body {
     <div class="meal-card"><div class="meal-time-row"><span class="meal-time-badge">Cena</span></div><div class="meal-name">Recuperación nocturna</div><div class="meal-desc">Carne o pescado + verduras + carbos moderados. No salteés la cena — para ectomorfo es crítica.</div></div>
     <div style="height:8px"></div>
     <div class="nav-btn" style="display:block;text-align:center;margin-top:4px" onclick="showScreen('home')">← Volver al plan</div>
+  </div>
+</div>
+
+<!-- ══ GENERADOR (IA) ══ -->
+<div class="screen" id="generator">
+  <div class="gen-header">
+    <div>
+      <div class="gen-title">ARMÁ TU PLAN</div>
+      <div class="gen-sub">Contanos sobre vos y la IA te arma la rutina</div>
+    </div>
+    <div class="back-btn" onclick="showScreen('home')">← Volver</div>
+  </div>
+  <div class="gen-scroll">
+    <label class="gen-label">¿Cuántos días por semana podés entrenar?</label>
+    <div class="gen-days" id="gen-days">
+      <div class="gen-day-chip" onclick="pickGenDays(this,2)">2</div>
+      <div class="gen-day-chip" onclick="pickGenDays(this,3)">3</div>
+      <div class="gen-day-chip" onclick="pickGenDays(this,4)">4</div>
+      <div class="gen-day-chip" onclick="pickGenDays(this,5)">5</div>
+      <div class="gen-day-chip" onclick="pickGenDays(this,6)">6</div>
+    </div>
+    <label class="gen-label">Contanos tu objetivo y condiciones</label>
+    <textarea id="gen-brief" class="gen-textarea" rows="6" placeholder="Ej: Tengo 25 años, nivel intermedio. Quiero ganar músculo, sobre todo espalda y hombros para verme más ancho. Entreno en un gimnasio completo. Tuve una molestia en el hombro izquierdo."></textarea>
+    <div class="gen-hint">Cuanto más detalle des (objetivo, experiencia, equipo disponible, lesiones, zonas a priorizar), mejor te queda el plan.</div>
+    <button class="gen-btn" id="gen-btn" onclick="generatePlan()">Generar mi plan ✨</button>
+    <div class="gen-status" id="gen-status"></div>
+    <div class="gen-disclaimer">La IA arma una sugerencia general de entrenamiento, no es consejo médico. Ante lesiones o dudas de salud, consultá a un profesional.</div>
   </div>
 </div>
 
@@ -574,7 +632,23 @@ function setActivePlanId(id) {
   try { localStorage.setItem(PLAN_KEY, id); } catch {}
 }
 let activePlanId = getActivePlanId();
-let DAYS = PLANS[activePlanId].days;
+let DAYS = PLANS[activePlanId] ? PLANS[activePlanId].days : PLAN_NEW;
+
+// ── Plan personalizado generado por IA (localStorage) ──
+const CUSTOM_PLAN_KEY = 'bauti_custom_plan';
+function loadCustomPlan() {
+  try { return JSON.parse(localStorage.getItem(CUSTOM_PLAN_KEY)); } catch { return null; }
+}
+function saveCustomPlan(plan) {
+  try { localStorage.setItem(CUSTOM_PLAN_KEY, JSON.stringify(plan)); } catch (_) {}
+  PLANS.custom = plan;
+}
+(function initCustomPlan() {
+  const cp = loadCustomPlan();
+  if (cp && Array.isArray(cp.days)) PLANS.custom = cp;
+  if (!PLANS[activePlanId]) activePlanId = 'nuevo';
+  DAYS = PLANS[activePlanId].days;
+})();
 
 let currentDay = null;
 let doneSet = new Set();
@@ -669,6 +743,15 @@ function renderHome() {
   // plan switch active state
   document.getElementById('plan-opt-original').classList.toggle('active', activePlanId === 'original');
   document.getElementById('plan-opt-nuevo').classList.toggle('active', activePlanId === 'nuevo');
+  const customOpt = document.getElementById('plan-opt-custom');
+  if (PLANS.custom) {
+    customOpt.style.display = '';
+    document.getElementById('plan-opt-custom-name').textContent = PLANS.custom.name || 'Mi plan';
+    document.getElementById('plan-opt-custom-tag').textContent = PLANS.custom.tag || 'IA';
+    customOpt.classList.toggle('active', activePlanId === 'custom');
+  } else {
+    customOpt.style.display = 'none';
+  }
 
   const scroll = document.getElementById('days-scroll');
   scroll.innerHTML = '';
@@ -1130,6 +1213,56 @@ function registerPWA() {
   }
 }
 registerPWA();
+
+// ── Generador de plan con IA ──
+let genDays = null;
+function openGenerator() {
+  document.getElementById('gen-status').textContent = '';
+  showScreen('generator');
+}
+function pickGenDays(el, d) {
+  genDays = d;
+  document.querySelectorAll('#gen-days .gen-day-chip').forEach((c) => c.classList.remove('active'));
+  el.classList.add('active');
+}
+async function generatePlan() {
+  const brief = document.getElementById('gen-brief').value.trim();
+  const status = document.getElementById('gen-status');
+  const btn = document.getElementById('gen-btn');
+  if (brief.length < 10) {
+    status.className = 'gen-status err';
+    status.textContent = 'Contanos un poco más para armar tu plan.';
+    return;
+  }
+  btn.disabled = true; btn.textContent = 'Generando tu plan…';
+  status.className = 'gen-status';
+  status.textContent = 'La IA está armando tu rutina, puede tardar unos segundos ⏳';
+  try {
+    const res = await fetch('/api/gym-plan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ brief, daysPerWeek: genDays }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'No se pudo generar el plan.');
+    const plan = data.plan;
+    if (!plan || !Array.isArray(plan.days) || plan.days.length !== 7) {
+      throw new Error('El plan generado no es válido. Probá de nuevo.');
+    }
+    saveCustomPlan(plan);
+    activePlanId = 'custom';
+    setActivePlanId('custom');
+    DAYS = PLANS.custom.days;
+    renderHome();
+    showToast('✨ ¡Tu plan está listo!');
+    showScreen('home');
+  } catch (e) {
+    status.className = 'gen-status err';
+    status.textContent = (e && e.message) ? e.message : 'Ocurrió un error. Probá de nuevo.';
+  } finally {
+    btn.disabled = false; btn.textContent = 'Generar mi plan ✨';
+  }
+}
 
 // ── Toast ──
 function showToast(msg) {
