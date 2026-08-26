@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<title>Bauti · Gym</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg: #0a0a0a;
+  --card: #141414;
+  --card2: #1a1a1a;
+  --border: #252525;
+  --accent: #c8f135;
+  --red: #ff4d1c;
+  --blue: #4daaff;
+  --purple: #b97fff;
+  --text: #f0f0f0;
+  --muted: #666;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── SCREENS ── */
+.screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+  overflow: hidden;
+}
+.screen.active { opacity: 1; pointer-events: all; }
+
+/* ── HOME ── */
+#home { background: var(--bg); padding: 0 0 calc(16px + var(--safe-bottom)); }
+
+.home-header { padding: 52px 20px 20px; border-bottom: 1px solid var(--border); }
+.home-greeting { font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.home-title { font-family: 'Bebas Neue', sans-serif; font-size: 42px; line-height: 1; color: var(--text); }
+.home-title span { color: var(--accent); }
+
+.today-banner {
+  margin: 16px 16px 0; background: var(--card); border: 1px solid var(--border);
+  border-radius: 14px; padding: 16px; display: flex; align-items: center;
+  justify-content: space-between; cursor: pointer;
+}
+.today-left {}
+.today-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 4px; }
+.today-day { font-family: 'Bebas Neue', sans-serif; font-size: 28px; line-height: 1; }
+.today-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.today-btn { background: var(--accent); color: #000; font-weight: 700; font-size: 12px; padding: 10px 16px; border-radius: 10px; white-space: nowrap; }
+
+.plan-switch { display: flex; gap: 8px; padding: 14px 16px 0; }
+.plan-opt {
+  flex: 1; background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+  padding: 10px 12px; cursor: pointer; transition: all 0.15s; text-align: left;
+}
+.plan-opt:active { transform: scale(0.98); }
+.plan-opt.active { border-color: var(--accent); background: #c8f1350d; }
+.plan-opt-name { font-size: 13px; font-weight: 700; color: var(--text); }
+.plan-opt.active .plan-opt-name { color: var(--accent); }
+.plan-opt-tag { font-size: 10px; color: var(--muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.08em; }
+.days-scroll { overflow-x: auto; padding: 16px 16px 0; display: flex; gap: 8px; scrollbar-width: none; }
+.days-scroll::-webkit-scrollbar { display: none; }
+.day-chip {
+  flex-shrink: 0; background: var(--card); border: 1px solid var(--border);
+  border-radius: 10px; padding: 10px 14px; cursor: pointer;
+  transition: border-color 0.15s; min-width: 72px; text-align: center;
+}
+.day-chip:active { transform: scale(0.96); }
+.day-chip.today { border-color: var(--accent); }
+.day-chip .chip-name { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+.day-chip .chip-type { font-size: 12px; font-weight: 600; margin-top: 3px; }
+.day-chip.push .chip-type { color: var(--blue); }
+.day-chip.pull .chip-type { color: var(--purple); }
+.day-chip.legs .chip-type { color: var(--accent); }
+.day-chip.arms .chip-type { color: var(--red); }
+.day-chip.rest .chip-type { color: var(--muted); }
+
+.quick-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 16px 0; }
+.stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+.stat-value { font-family: 'Bebas Neue', sans-serif; font-size: 32px; color: var(--accent); line-height: 1; }
+.stat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-top: 2px; }
+
+.home-nav { margin-top: auto; padding: 12px 16px calc(12px + var(--safe-bottom)); display: flex; gap: 8px; }
+.nav-btn {
+  flex: 1; background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+  padding: 14px 8px; text-align: center; cursor: pointer; font-size: 11px; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.1em; font-weight: 500;
+}
+.nav-btn:active { background: var(--card2); }
+.nav-btn.active-nav { border-color: var(--accent); color: var(--accent); }
+.nav-icon { font-size: 20px; display: block; margin-bottom: 4px; }
+
+/* ── WORKOUT SCREEN ── */
+#workout { background: var(--bg); }
+.workout-header {
+  padding: 52px 20px 16px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: flex-start; justify-content: space-between;
+}
+.back-btn {
+  background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+  padding: 8px 12px; font-size: 12px; color: var(--muted); cursor: pointer; margin-top: 4px;
+}
+.back-btn:active { background: var(--card2); }
+.workout-title { font-family: 'Bebas Neue', sans-serif; font-size: 32px; line-height: 1; }
+.workout-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+.workout-scroll { flex: 1; overflow-y: auto; padding: 12px 16px calc(24px + var(--safe-bottom)); -webkit-overflow-scrolling: touch; }
+
+.group-title { font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); font-weight: 600; padding: 16px 0 8px; }
+
+.exercise-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+  padding: 14px; margin-bottom: 8px; transition: border-color 0.15s, background 0.15s;
+}
+.exercise-card.done { border-color: var(--accent); }
+.exercise-card.done .ex-card-name { color: var(--muted); }
+
+.ex-top { display: flex; align-items: flex-start; justify-content: space-between; }
+.ex-card-left { flex: 1; cursor: pointer; }
+.ex-card-name { font-weight: 600; font-size: 15px; line-height: 1.3; }
+.exercise-card.done .ex-card-name::before { content: '✓ '; color: var(--accent); }
+.ex-card-sets { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.ex-card-note { font-size: 11px; color: var(--accent); margin-top: 3px; }
+
+.ex-check {
+  width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  margin-left: 12px; font-size: 14px; transition: all 0.15s; cursor: pointer;
+}
+.exercise-card.done .ex-check { background: var(--accent); border-color: var(--accent); color: #000; }
+
+/* weight + timer row */
+.ex-controls { display: flex; gap: 8px; margin-top: 12px; }
+.weight-box {
+  flex: 1; display: flex; align-items: center; gap: 8px; background: var(--card2);
+  border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px;
+}
+.weight-box label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+.weight-input {
+  flex: 1; background: transparent; border: none; color: var(--accent);
+  font-family: 'Bebas Neue', sans-serif; font-size: 22px; width: 100%; outline: none; text-align: right;
+}
+.weight-input::placeholder { color: var(--muted); }
+.weight-unit { font-size: 12px; color: var(--muted); }
+
+.rest-btn {
+  background: var(--card2); border: 1px solid var(--border); border-radius: 10px;
+  padding: 8px 14px; color: var(--text); font-size: 13px; font-weight: 600;
+  cursor: pointer; white-space: nowrap; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 2px; min-width: 68px;
+}
+.rest-btn:active { border-color: var(--accent); }
+.rest-btn .rest-icon { font-size: 14px; }
+.rest-btn .rest-time { font-size: 10px; color: var(--muted); }
+
+.last-weight { font-size: 11px; color: var(--blue); margin-top: 6px; }
+
+.progress-bar-wrap { padding: 0 16px 0; margin-bottom: 4px; }
+.progress-bar-bg { height: 3px; background: var(--border); border-radius: 2px; }
+.progress-bar-fill { height: 3px; background: var(--accent); border-radius: 2px; transition: width 0.3s ease; }
+.progress-label { font-size: 10px; color: var(--muted); text-align: right; padding: 4px 16px 0; letter-spacing: 0.1em; }
+
+/* ── TIMER ── */
+#timer-screen { background: var(--bg); align-items: center; justify-content: center; text-align: center; padding: 40px 20px; }
+.timer-label { font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+.timer-display { font-family: 'Bebas Neue', sans-serif; font-size: 96px; line-height: 1; color: var(--accent); letter-spacing: 0.05em; }
+.timer-ex-name { font-size: 18px; font-weight: 600; margin-top: 8px; color: var(--text); }
+.timer-buttons { display: flex; gap: 12px; margin-top: 40px; }
+.timer-btn { flex: 1; padding: 18px; border-radius: 14px; font-size: 15px; font-weight: 700; cursor: pointer; border: none; transition: transform 0.1s; }
+.timer-btn:active { transform: scale(0.96); }
+.timer-btn.primary { background: var(--accent); color: #000; }
+.timer-btn.secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+.timer-presets { display: flex; gap: 8px; margin-top: 20px; }
+.preset-btn { flex: 1; padding: 10px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
+.preset-btn:active { border-color: var(--accent); color: var(--accent); }
+.timer-close { position: absolute; top: 52px; right: 20px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font-size: 12px; color: var(--muted); cursor: pointer; }
+
+/* ── PROGRESS SCREEN ── */
+#progress { background: var(--bg); }
+.progress-header { padding: 52px 20px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; justify-content: space-between; }
+.progress-title { font-family: 'Bebas Neue', sans-serif; font-size: 36px; line-height: 1; }
+.progress-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.progress-scroll { flex: 1; overflow-y: auto; padding: 12px 16px calc(24px + var(--safe-bottom)); -webkit-overflow-scrolling: touch; }
+
+.prog-day-title { font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); font-weight: 600; padding: 16px 0 8px; }
+.prog-row {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+  padding: 12px 14px; margin-bottom: 6px;
+}
+.prog-row-name { font-size: 14px; font-weight: 500; flex: 1; }
+.prog-row-weight { font-family: 'Bebas Neue', sans-serif; font-size: 24px; color: var(--accent); }
+.prog-row-weight.empty { color: var(--muted); font-size: 14px; font-family: 'Inter', sans-serif; }
+.prog-row-unit { font-size: 11px; color: var(--muted); margin-left: 2px; }
+
+.reset-link { text-align: center; color: var(--muted); font-size: 11px; margin-top: 20px; text-decoration: underline; cursor: pointer; }
+
+/* ── NUTRITION SCREEN ── */
+#nutrition { background: var(--bg); }
+.nutrition-header { padding: 52px 20px 16px; border-bottom: 1px solid var(--border); }
+.nutrition-title { font-family: 'Bebas Neue', sans-serif; font-size: 36px; line-height: 1; }
+.nutrition-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.nutrition-scroll { flex: 1; overflow-y: auto; padding: 12px 16px calc(24px + var(--safe-bottom)); -webkit-overflow-scrolling: touch; }
+.macro-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+.macro-pill { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 10px; text-align: center; }
+.macro-num { font-family: 'Bebas Neue', sans-serif; font-size: 28px; color: var(--accent); line-height: 1; }
+.macro-lbl { font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-top: 3px; }
+.meal-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 8px; }
+.meal-time-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.meal-time-badge { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); background: #c8f13515; padding: 3px 8px; border-radius: 6px; }
+.meal-name { font-weight: 600; font-size: 14px; }
+.meal-desc { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+
+/* ── TABBAR (shared bottom nav) ── */
+.tabbar { display: flex; gap: 8px; padding: 12px 16px calc(12px + var(--safe-bottom)); border-top: 1px solid var(--border); background: var(--bg); }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed; bottom: calc(90px + var(--safe-bottom)); left: 50%;
+  transform: translateX(-50%) translateY(20px); background: var(--accent); color: #000;
+  font-weight: 700; font-size: 13px; padding: 10px 20px; border-radius: 20px;
+  opacity: 0; transition: all 0.25s ease; pointer-events: none; white-space: nowrap; z-index: 999;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- ══ HOME ══ -->
+<div class="screen active" id="home">
+  <div class="home-header">
+    <p class="home-greeting">Listo para entrenar</p>
+    <h1 class="home-title">BAUTI<br><span id="home-day-name">PLAN</span></h1>
+  </div>
+  <div class="today-banner" id="today-banner">
+    <div class="today-left">
+      <div class="today-label">Hoy</div>
+      <div class="today-day" id="today-day-title">—</div>
+      <div class="today-sub" id="today-day-sub">—</div>
+    </div>
+    <div class="today-btn" id="today-btn">Empezar →</div>
+  </div>
+  <div class="plan-switch" id="plan-switch">
+    <div class="plan-opt" id="plan-opt-original" onclick="switchPlan('original')">
+      <div class="plan-opt-name">Original</div>
+      <div class="plan-opt-tag">Upper / Lower</div>
+    </div>
+    <div class="plan-opt" id="plan-opt-nuevo" onclick="switchPlan('nuevo')">
+      <div class="plan-opt-name">Nuevo</div>
+      <div class="plan-opt-tag">Push / Pull / Legs</div>
+    </div>
+  </div>
+  <div class="days-scroll" id="days-scroll"></div>
+  <div class="quick-stats">
+    <div class="stat-card"><div class="stat-value">65kg</div><div class="stat-label">Peso actual</div></div>
+    <div class="stat-card"><div class="stat-value">~2700</div><div class="stat-label">kcal / día</div></div>
+  </div>
+  <div class="home-nav">
+    <div class="nav-btn active-nav" onclick="showScreen('home')"><span class="nav-icon">🏋️</span>Plan</div>
+    <div class="nav-btn" onclick="showScreen('progress')"><span class="nav-icon">📈</span>Progreso</div>
+    <div class="nav-btn" onclick="showTimer()"><span class="nav-icon">⏱</span>Timer</div>
+    <div class="nav-btn" onclick="showScreen('nutrition')"><span class="nav-icon">🥩</span>Nutrición</div>
+  </div>
+</div>
+
+<!-- ══ WORKOUT ══ -->
+<div class="screen" id="workout">
+  <div class="workout-header">
+    <div>
+      <div class="workout-title" id="workout-title">—</div>
+      <div class="workout-sub" id="workout-sub">—</div>
+    </div>
+    <div class="back-btn" onclick="showScreen('home')">← Volver</div>
+  </div>
+  <div class="progress-bar-wrap"><div class="progress-bar-bg"><div class="progress-bar-fill" id="progress-fill" style="width:0%"></div></div></div>
+  <div class="progress-label" id="progress-label">0 / 0 ejercicios</div>
+  <div class="workout-scroll" id="workout-list"></div>
+</div>
+
+<!-- ══ TIMER ══ -->
+<div class="screen" id="timer-screen">
+  <div class="timer-close" onclick="backFromTimer()">✕</div>
+  <div class="timer-label">Descanso entre series</div>
+  <div class="timer-display" id="timer-display">2:00</div>
+  <div class="timer-ex-name" id="timer-ex-name">—</div>
+  <div class="timer-buttons">
+    <button class="timer-btn secondary" onclick="resetTimer()">Reset</button>
+    <button class="timer-btn primary" id="timer-toggle" onclick="toggleTimer()">Iniciar</button>
+  </div>
+  <div class="timer-presets">
+    <div class="preset-btn" onclick="setTimer(60)">1:00</div>
+    <div class="preset-btn" onclick="setTimer(90)">1:30</div>
+    <div class="preset-btn" onclick="setTimer(120)">2:00</div>
+    <div class="preset-btn" onclick="setTimer(180)">3:00</div>
+  </div>
+</div>
+
+<!-- ══ PROGRESS ══ -->
+<div class="screen" id="progress">
+  <div class="progress-header">
+    <div>
+      <div class="progress-title">PROGRESO</div>
+      <div class="progress-sub">Último peso levantado por ejercicio</div>
+    </div>
+    <div class="back-btn" onclick="showScreen('home')">← Volver</div>
+  </div>
+  <div class="progress-scroll" id="progress-list"></div>
+</div>
+
+<!-- ══ NUTRITION ══ -->
+<div class="screen" id="nutrition">
+  <div class="nutrition-header">
+    <div class="nutrition-title">NUTRICIÓN</div>
+    <div class="nutrition-sub">Ectomorfo · Recomposición · 65 kg</div>
+  </div>
+  <div class="nutrition-scroll">
+    <div class="macro-row">
+      <div class="macro-pill"><div class="macro-num">~2700</div><div class="macro-lbl">kcal</div></div>
+      <div class="macro-pill"><div class="macro-num">130g</div><div class="macro-lbl">Proteína</div></div>
+      <div class="macro-pill"><div class="macro-num">Alta</div><div class="macro-lbl">Carbos gym</div></div>
+    </div>
+    <div class="meal-card"><div class="meal-time-row"><span class="meal-time-badge">Desayuno</span></div><div class="meal-name">Base energética</div><div class="meal-desc">4 huevos + avena con banana y miel. O yogur griego + granola + fruta.</div></div>
+    <div class="meal-card"><div class="meal-time-row"><span class="meal-time-badge">Pre-entreno</span></div><div class="meal-name">Carga de carbos · 30–60 min antes</div><div class="meal-desc">Fruta + tostadas con mantequilla de maní. O batido avena + banana.</div></div>
+    <div class="meal-card"><div class="meal-time-row"><span class="meal-time-badge">Post-entreno</span></div><div class="meal-name">⚡ Crítico — no lo salteés</div><div class="meal-desc">Batido proteína + banana + leche. O pollo + arroz si podés comer rápido.</div></div>
+    <div class="meal-card"><div class="meal-time-row"><span class="meal-time-badge">Almuerzo</span></div><div class="meal-name">Comida principal</div><div class="meal-desc">200–250g pollo/carne/pescado + arroz/papa/pasta + verduras + aceite de oliva.</div></div>
+    <div class="meal-card"><div class="meal-time-row"><span class="meal-time-badge">Merienda</span></div><div class="meal-name">Puente proteico</div><div class="meal-desc">Queso cottage o yogur griego + frutos secos. O sandwich de atún / huevo.</div></div>
+    <div class="meal-card"><div class="meal-time-row"><span class="meal-time-badge">Cena</span></div><div class="meal-name">Recuperación nocturna</div><div class="meal-desc">Carne o pescado + verduras + carbos moderados. No salteés la cena — para ectomorfo es crítica.</div></div>
+    <div style="height:8px"></div>
+    <div class="nav-btn" style="display:block;text-align:center;margin-top:4px" onclick="showScreen('home')">← Volver al plan</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// rest: descanso en segundos según intensidad del ejercicio
+const PLAN_ORIGINAL = [
+  { name: 'LUN', label: 'Upper A', type: 'push', full: 'LUNES — Upper A', sub: 'Fuerza + Masa · Toque core', groups: [
+    { title: 'Empuje', exs: [
+      { name: 'Press banca plano', sets: '4 × 5–6', rest: 180 },
+      { name: 'Press militar con barra', sets: '4 × 6–8', rest: 180 },
+      { name: 'Press inclinado mancuernas', sets: '3 × 8–10', rest: 120 },
+    ]},
+    { title: 'Tracción', exs: [
+      { name: 'Dominadas lastre', sets: '4 × 5–7', rest: 180 },
+      { name: 'Remo con barra', sets: '3 × 6–8', rest: 120 },
+    ]},
+    { title: 'Brazos', exs: [
+      { name: 'Curl bíceps barra EZ', sets: '3 × 8–10', rest: 90 },
+      { name: 'Fondos en paralelas', sets: '3 × 8–10', rest: 90 },
+    ]},
+    { title: 'Core funcional', exs: [
+      { name: 'Plancha con elevación de brazo', sets: '3 × 30s', note: 'Anti-rotación', rest: 60 },
+      { name: 'Dead bug', sets: '3 × 10', rest: 60 },
+      { name: 'Pallof press', sets: '3 × 10 c/lado', note: 'Estabilidad lumbar', rest: 60 },
+    ]},
+  ]},
+  { name: 'MAR', label: 'Lower A', type: 'legs', full: 'MARTES — Lower A', sub: 'Fuerza + Potencia · Core rotacional', groups: [
+    { title: '⚡ Potencia — empezar acá', exs: [
+      { name: 'Saltos al cajón / Broad jump', sets: '4 × 4–5', note: 'Sistema nervioso activo → más potencia de golpe', rest: 180 },
+    ]},
+    { title: 'Fuerza', exs: [
+      { name: 'Sentadilla barra', sets: '4 × 5–6', rest: 180 },
+      { name: 'Peso muerto convencional', sets: '3 × 5', rest: 180 },
+      { name: 'Prensa', sets: '3 × 8–10', rest: 120 },
+    ]},
+    { title: 'Complementario', exs: [
+      { name: 'Gemelos en máquina', sets: '4 × 12–15', rest: 90 },
+    ]},
+    { title: 'Core rotacional (boxeo + golf)', exs: [
+      { name: 'Russian twist con peso', sets: '3 × 15', note: 'Velocidad de giro → swing + gancho', rest: 60 },
+      { name: 'Cable woodchop diagonal', sets: '3 × 10 c/lado', rest: 60 },
+      { name: 'Elevaciones de piernas colgado', sets: '3 × 12–15', rest: 60 },
+    ]},
+  ]},
+  { name: 'MIÉ', label: 'Descanso', type: 'rest', full: 'MIÉRCOLES', sub: 'Descanso — o boxeo/golf suave' },
+  { name: 'JUE', label: 'Upper B', type: 'push', full: 'JUEVES — Upper B', sub: 'Hipertrofia Estética', groups: [
+    { title: 'Hombros (prioridad estética)', exs: [
+      { name: 'Elevaciones laterales', sets: '5 × 12–15', rest: 90 },
+      { name: 'Pájaros / Face pull', sets: '4 × 15', rest: 90 },
+      { name: 'Press Arnold', sets: '3 × 10–12', rest: 120 },
+    ]},
+    { title: 'Espalda', exs: [
+      { name: 'Jalón al pecho agarre neutro', sets: '4 × 10–12', rest: 120 },
+      { name: 'Remo en polea baja', sets: '3 × 12', rest: 90 },
+    ]},
+    { title: 'Pecho', exs: [
+      { name: 'Aperturas en polea alta', sets: '3 × 12–15', rest: 90 },
+    ]},
+    { title: 'Brazos', exs: [
+      { name: 'Curl martillo mancuernas', sets: '3 × 10–12', rest: 90 },
+      { name: 'Tríceps polea cuerda', sets: '3 × 12–15', rest: 90 },
+      { name: 'Curl concentrado', sets: '2 × 12', rest: 90 },
+    ]},
+    { title: 'Core estabilización', exs: [
+      { name: 'Plancha lateral', sets: '3 × 30s c/lado', rest: 60 },
+      { name: 'Hollow hold', sets: '3 × 20–30s', rest: 60 },
+    ]},
+  ]},
+  { name: 'VIE', label: 'Lower B', type: 'legs', full: 'VIERNES — Lower B', sub: 'Hipertrofia + Core completo', groups: [
+    { title: 'Tren inferior', exs: [
+      { name: 'Sentadilla búlgara', sets: '3 × 10–12 c/lado', rest: 120 },
+      { name: 'Peso muerto rumano', sets: '3 × 10–12', rest: 120 },
+      { name: 'Curl femoral en máquina', sets: '3 × 12', rest: 90 },
+      { name: 'Extensiones de cuádriceps', sets: '3 × 12–15', rest: 90 },
+      { name: 'Gemelos de pie', sets: '4 × 15', rest: 90 },
+    ]},
+    { title: 'Core completo', exs: [
+      { name: 'Ab wheel rollout', sets: '3 × 8–10', note: 'Anti-extensión → lumbar para el golpe', rest: 60 },
+      { name: 'Crunch polea alta', sets: '3 × 15', rest: 60 },
+      { name: 'Landmine rotation', sets: '3 × 8 c/lado', note: '⭐ Más potencia rotacional para golf y boxeo', rest: 60 },
+      { name: 'Plancha con toque de hombros', sets: '3 × 10', rest: 60 },
+    ]},
+  ]},
+  { name: 'SÁB', label: 'Descanso', type: 'rest', full: 'SÁBADO', sub: 'Descanso — o golf / sparring' },
+  { name: 'DOM', label: 'Descanso', type: 'rest', full: 'DOMINGO', sub: 'Descanso activo' },
+];
+
+const PLAN_NEW = [
+  { name: 'LUN', label: 'Push', type: 'push', full: 'LUNES — Push', sub: 'Pecho · Hombros · Tríceps', groups: [
+    { title: 'Pecho', exs: [
+      { name: 'Press inclinado con barra', sets: '4 × 6–8', note: 'Prioridad: pecho superior', rest: 180 },
+      { name: 'Press plano mancuernas', sets: '3 × 8–10', rest: 120 },
+      { name: 'Aperturas en polea alta', sets: '3 × 12–15', rest: 90 },
+    ]},
+    { title: 'Hombros', exs: [
+      { name: 'Press militar de pie', sets: '4 × 6–8', rest: 150 },
+      { name: 'Elevaciones laterales', sets: '4 × 12–15', note: 'Ancho de hombro', rest: 75 },
+    ]},
+    { title: 'Tríceps', exs: [
+      { name: 'Fondos en paralelas', sets: '3 × 8–10', rest: 90 },
+      { name: 'Extensión polea cuerda', sets: '3 × 12–15', rest: 75 },
+    ]},
+  ]},
+  { name: 'MAR', label: 'Pull', type: 'pull', full: 'MARTES — Pull', sub: 'Espalda · Bíceps · Posterior', groups: [
+    { title: 'Espalda (ancho)', exs: [
+      { name: 'Dominadas lastre', sets: '4 × 6–8', note: 'Espalda en V', rest: 180 },
+      { name: 'Jalón al pecho agarre ancho', sets: '3 × 10–12', rest: 120 },
+    ]},
+    { title: 'Espalda (grosor)', exs: [
+      { name: 'Remo con barra', sets: '4 × 8–10', rest: 150 },
+      { name: 'Remo en polea baja', sets: '3 × 12', rest: 90 },
+    ]},
+    { title: 'Hombro posterior', exs: [
+      { name: 'Face pull', sets: '4 × 15–20', note: 'Postura + estética', rest: 60 },
+    ]},
+    { title: 'Bíceps', exs: [
+      { name: 'Curl con barra EZ', sets: '3 × 8–10', rest: 90 },
+      { name: 'Curl inclinado mancuernas', sets: '3 × 10–12', rest: 75 },
+    ]},
+  ]},
+  { name: 'MIÉ', label: 'Descanso', type: 'rest', full: 'MIÉRCOLES', sub: 'Descanso o cardio suave' },
+  { name: 'JUE', label: 'Legs', type: 'legs', full: 'JUEVES — Legs', sub: 'Cuádriceps · Femoral · Glúteo · Core', groups: [
+    { title: 'Cuádriceps', exs: [
+      { name: 'Sentadilla barra', sets: '4 × 6–8', rest: 180 },
+      { name: 'Prensa', sets: '3 × 10–12', rest: 120 },
+      { name: 'Extensiones de cuádriceps', sets: '3 × 12–15', rest: 75 },
+    ]},
+    { title: 'Femoral / Glúteo', exs: [
+      { name: 'Peso muerto rumano', sets: '3 × 8–10', rest: 150 },
+      { name: 'Curl femoral en máquina', sets: '3 × 12', rest: 75 },
+    ]},
+    { title: 'Gemelos', exs: [
+      { name: 'Gemelos de pie', sets: '4 × 12–15', rest: 75 },
+    ]},
+    { title: 'Core', exs: [
+      { name: 'Ab wheel rollout', sets: '3 × 8–10', rest: 60 },
+      { name: 'Crunch polea alta', sets: '3 × 15', rest: 60 },
+    ]},
+  ]},
+  { name: 'VIE', label: 'Brazos+Hombro', type: 'arms', full: 'VIERNES — Brazos + Hombro', sub: 'Puntos débiles · Volumen de detalle', groups: [
+    { title: 'Hombros (foco estético)', exs: [
+      { name: 'Elevaciones laterales', sets: '5 × 12–15', note: 'La clave del ancho', rest: 60 },
+      { name: 'Press Arnold', sets: '3 × 10–12', rest: 90 },
+      { name: 'Pájaros en pec-deck', sets: '3 × 15', rest: 60 },
+    ]},
+    { title: 'Bíceps', exs: [
+      { name: 'Curl martillo mancuernas', sets: '3 × 10–12', rest: 75 },
+      { name: 'Curl concentrado', sets: '3 × 12', note: 'Pico del bíceps', rest: 60 },
+    ]},
+    { title: 'Tríceps', exs: [
+      { name: 'Press francés con EZ', sets: '3 × 10–12', rest: 75 },
+      { name: 'Patada de tríceps polea', sets: '3 × 12–15', rest: 60 },
+    ]},
+    { title: 'Core (opcional)', exs: [
+      { name: 'Plancha', sets: '3 × 45s', rest: 60 },
+      { name: 'Elevaciones de piernas colgado', sets: '3 × 12–15', rest: 60 },
+    ]},
+  ]},
+  { name: 'SÁB', label: 'Descanso', type: 'rest', full: 'SÁBADO', sub: 'Descanso' },
+  { name: 'DOM', label: 'Descanso', type: 'rest', full: 'DOMINGO', sub: 'Descanso activo' },
+];
+
+const PLANS = {
+  original: { name: 'Original', tag: 'Upper / Lower', days: PLAN_ORIGINAL },
+  nuevo:    { name: 'Nuevo', tag: 'Push / Pull / Legs + Brazos', days: PLAN_NEW },
+};
+const PLAN_KEY = 'bauti_active_plan';
+function getActivePlanId() {
+  try { return localStorage.getItem(PLAN_KEY) || 'nuevo'; } catch { return 'nuevo'; }
+}
+function setActivePlanId(id) {
+  try { localStorage.setItem(PLAN_KEY, id); } catch {}
+}
+let activePlanId = getActivePlanId();
+let DAYS = PLANS[activePlanId].days;
+
+let currentDay = null;
+let doneSet = new Set();
+let totalExs = 0;
+let timerInterval = null;
+let timerSeconds = 120;
+let timerRunning = false;
+let timerOriginal = 120;
+let timerReturnScreen = 'home';
+
+// ── Persistencia de pesos (localStorage) ──
+function weightsKey() { return 'bauti_weights_v1_' + activePlanId; }
+function loadWeights() {
+  try { return JSON.parse(localStorage.getItem(weightsKey())) || {}; }
+  catch { return {}; }
+}
+function saveWeight(exName, val) {
+  const w = loadWeights();
+  if (val === '' || val == null) { delete w[exName]; }
+  else { w[exName] = val; }
+  try { localStorage.setItem(weightsKey(), JSON.stringify(w)); } catch {}
+}
+function getWeight(exName) {
+  const w = loadWeights();
+  return w[exName] != null ? w[exName] : '';
+}
+
+// ── Init ──
+const todayIdx = new Date().getDay();
+const dayMap = [6, 0, 1, 2, 3, 4, 5];
+const todayDayIdx = dayMap[todayIdx];
+
+function renderHome() {
+  DAYS = PLANS[activePlanId].days;
+  const todayData = DAYS[todayDayIdx];
+
+  document.getElementById('home-day-name').textContent = todayData.name;
+  document.getElementById('today-day-title').textContent = todayData.full;
+  document.getElementById('today-day-sub').textContent = todayData.sub;
+  document.getElementById('today-banner').onclick = () => openWorkout(todayDayIdx);
+  document.getElementById('today-btn').textContent = todayData.type === 'rest' ? 'Ver' : 'Empezar →';
+
+  // plan switch active state
+  document.getElementById('plan-opt-original').classList.toggle('active', activePlanId === 'original');
+  document.getElementById('plan-opt-nuevo').classList.toggle('active', activePlanId === 'nuevo');
+
+  const scroll = document.getElementById('days-scroll');
+  scroll.innerHTML = '';
+  DAYS.forEach((d, i) => {
+    const chip = document.createElement('div');
+    chip.className = `day-chip ${d.type}${i === todayDayIdx ? ' today' : ''}`;
+    chip.innerHTML = `<div class="chip-name">${d.name}</div><div class="chip-type">${d.label}</div>`;
+    chip.onclick = () => openWorkout(i);
+    scroll.appendChild(chip);
+  });
+}
+
+function switchPlan(id) {
+  if (id === activePlanId) return;
+  activePlanId = id;
+  setActivePlanId(id);
+  renderHome();
+  const active = document.querySelector('.screen.active')?.id;
+  if (active === 'progress') renderProgress();
+  showToast('Plan: ' + PLANS[id].name);
+}
+
+renderHome();
+
+// ── Navigation ──
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (id === 'progress') renderProgress();
+}
+
+function showTimer(exName, seconds) {
+  timerReturnScreen = document.querySelector('.screen.active')?.id || 'home';
+  document.getElementById('timer-ex-name').textContent = exName || 'Timer libre';
+  if (seconds) setTimer(seconds);
+  showScreen('timer-screen');
+}
+
+function backFromTimer() {
+  showScreen(timerReturnScreen === 'timer-screen' ? 'home' : timerReturnScreen);
+}
+
+// ── Workout ──
+function openWorkout(idx) {
+  currentDay = idx;
+  doneSet.clear();
+  const day = DAYS[idx];
+  document.getElementById('workout-title').textContent = day.full;
+  document.getElementById('workout-sub').textContent = day.sub;
+
+  const list = document.getElementById('workout-list');
+  list.innerHTML = '';
+
+  if (day.type === 'rest') {
+    list.innerHTML = '<div style="padding:40px 0;text-align:center;color:var(--muted);font-size:15px">Día de descanso 💤<br><br>Boxeo o golf suave si querés mover el cuerpo.</div>';
+    document.getElementById('progress-fill').style.width = '0%';
+    document.getElementById('progress-label').textContent = 'Descanso';
+    showScreen('workout');
+    return;
+  }
+
+  let allExs = [];
+  day.groups.forEach(g => { allExs = allExs.concat(g.exs); });
+  totalExs = allExs.length;
+  updateProgress();
+
+  let exGlobalIdx = 0;
+  day.groups.forEach(g => {
+    const gt = document.createElement('div');
+    gt.className = 'group-title';
+    gt.textContent = g.title;
+    list.appendChild(gt);
+
+    g.exs.forEach(ex => {
+      const idx = exGlobalIdx++;
+      const restLabel = ex.rest >= 60 ? (ex.rest % 60 === 0 ? (ex.rest/60)+':00' : Math.floor(ex.rest/60)+':'+(ex.rest%60)) : '0:'+ex.rest;
+      const saved = getWeight(ex.name);
+      const card = document.createElement('div');
+      card.className = 'exercise-card';
+      card.id = `ex-${idx}`;
+      card.innerHTML = `
+        <div class="ex-top">
+          <div class="ex-card-left" onclick="toggleExercise(${idx}, '${ex.name.replace(/'/g,"\\'")}')">
+            <div class="ex-card-name">${ex.name}</div>
+            <div class="ex-card-sets">${ex.sets}</div>
+            ${ex.note ? `<div class="ex-card-note">${ex.note}</div>` : ''}
+          </div>
+          <div class="ex-check" id="check-${idx}" onclick="toggleExercise(${idx}, '${ex.name.replace(/'/g,"\\'")}')">✓</div>
+        </div>
+        <div class="ex-controls">
+          <div class="weight-box">
+            <label>Peso</label>
+            <input class="weight-input" type="number" inputmode="decimal" placeholder="—"
+                   value="${saved}" oninput="onWeightInput('${ex.name.replace(/'/g,"\\'")}', this.value)">
+            <span class="weight-unit">kg</span>
+          </div>
+          <div class="rest-btn" onclick="showTimer('${ex.name.replace(/'/g,"\\'")}', ${ex.rest})">
+            <span class="rest-icon">⏱</span>
+            <span class="rest-time">${restLabel}</span>
+          </div>
+        </div>
+      `;
+      list.appendChild(card);
+    });
+  });
+
+  showScreen('workout');
+}
+
+function onWeightInput(exName, val) {
+  saveWeight(exName, val);
+}
+
+function toggleExercise(idx, name) {
+  const card = document.getElementById(`ex-${idx}`);
+  if (doneSet.has(idx)) {
+    doneSet.delete(idx);
+    card.classList.remove('done');
+  } else {
+    doneSet.add(idx);
+    card.classList.add('done');
+    showToast(`✓ ${name}`);
+  }
+  updateProgress();
+}
+
+function updateProgress() {
+  const pct = totalExs > 0 ? Math.round((doneSet.size / totalExs) * 100) : 0;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-label').textContent = `${doneSet.size} / ${totalExs} ejercicios completados`;
+}
+
+// ── Progress screen ──
+function renderProgress() {
+  const sub = document.querySelector('#progress .progress-sub');
+  if (sub) sub.textContent = 'Plan ' + PLANS[activePlanId].name + ' · último peso por ejercicio';
+  const list = document.getElementById('progress-list');
+  list.innerHTML = '';
+  DAYS.forEach(day => {
+    if (day.type === 'rest') return;
+    const dt = document.createElement('div');
+    dt.className = 'prog-day-title';
+    dt.textContent = day.full;
+    list.appendChild(dt);
+    day.groups.forEach(g => {
+      g.exs.forEach(ex => {
+        const saved = getWeight(ex.name);
+        const row = document.createElement('div');
+        row.className = 'prog-row';
+        row.innerHTML = `
+          <div class="prog-row-name">${ex.name}</div>
+          ${saved !== '' ? `<div class="prog-row-weight">${saved}<span class="prog-row-unit">kg</span></div>` : `<div class="prog-row-weight empty">— sin registro</div>`}
+        `;
+        list.appendChild(row);
+      });
+    });
+  });
+  const reset = document.createElement('div');
+  reset.className = 'reset-link';
+  reset.textContent = 'Borrar todos los pesos';
+  reset.onclick = () => {
+    if (confirm('¿Borrar todos los pesos registrados?')) {
+      try { localStorage.removeItem(weightsKey()); } catch {}
+      renderProgress();
+      showToast('Pesos borrados');
+    }
+  };
+  list.appendChild(reset);
+}
+
+// ── Timer ──
+function setTimer(s) {
+  timerOriginal = s;
+  timerSeconds = s;
+  timerRunning = false;
+  clearInterval(timerInterval);
+  document.getElementById('timer-toggle').textContent = 'Iniciar';
+  renderTimer();
+}
+function toggleTimer() {
+  if (timerRunning) {
+    clearInterval(timerInterval);
+    timerRunning = false;
+    document.getElementById('timer-toggle').textContent = 'Continuar';
+  } else {
+    timerRunning = true;
+    document.getElementById('timer-toggle').textContent = 'Pausar';
+    timerInterval = setInterval(() => {
+      timerSeconds--;
+      renderTimer();
+      if (timerSeconds <= 0) {
+        clearInterval(timerInterval);
+        timerRunning = false;
+        document.getElementById('timer-toggle').textContent = 'Iniciar';
+        document.getElementById('timer-display').textContent = '¡YA!';
+        if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+      }
+    }, 1000);
+  }
+}
+function resetTimer() {
+  clearInterval(timerInterval);
+  timerRunning = false;
+  timerSeconds = timerOriginal;
+  document.getElementById('timer-toggle').textContent = 'Iniciar';
+  renderTimer();
+}
+function renderTimer() {
+  const m = Math.floor(Math.abs(timerSeconds) / 60);
+  const s = Math.abs(timerSeconds) % 60;
+  document.getElementById('timer-display').textContent = `${m}:${s.toString().padStart(2,'0')}`;
+}
+
+// ── Toast ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+</script>
+</body>
+</html>
