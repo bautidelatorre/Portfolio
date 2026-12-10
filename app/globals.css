@@ -119,3 +119,25 @@ body {
   opacity: 0.5;
   transform: translateX(6px);
 }
+
+/* Grainy gradient backdrop for the contact panel */
+.brief-bg {
+  background:
+    radial-gradient(ellipse 60% 80% at 15% 10%, #8a8a8a 0%, transparent 70%),
+    radial-gradient(ellipse 50% 60% at 55% 0%, #6d6d6d 0%, transparent 70%),
+    radial-gradient(ellipse 45% 55% at 95% 95%, #05080c 0%, transparent 70%),
+    linear-gradient(160deg, #6b6b6b 0%, #3a3a3a 45%, #0a0d10 100%);
+  isolation: isolate;
+}
+
+.brief-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.55;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.2 1.4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 240px 240px;
+}

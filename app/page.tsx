@@ -7,7 +7,7 @@ import { TopBar } from "@/components/site/mono/TopBar";
 import { ProjectCarousel } from "@/components/site/mono/ProjectCarousel";
 import { WorkIndex } from "@/components/site/mono/WorkIndex";
 import { AboutMono } from "@/components/site/mono/AboutMono";
-import { ContactMono } from "@/components/site/mono/ContactMono";
+import { BriefPanel } from "@/components/site/mono/BriefPanel";
 import { FooterBar } from "@/components/site/mono/FooterBar";
 import { MonoProjectModal } from "@/components/site/mono/MonoProjectModal";
 import { roleFromHeadline } from "@/components/site/mono/constants";
@@ -34,7 +34,7 @@ export default async function Home() {
             <AboutMono copy={copy} />
           </Panel>
           <Panel id="contact">
-            <ContactMono copy={copy} />
+            <BriefPanel />
           </Panel>
         </main>
         <FooterBar name={copy.footerName} />

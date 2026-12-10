@@ -1,5 +1,33 @@
 // A short mechanical "tick", synthesized so no audio file is needed.
 let ctx: AudioContext | null = null;
+let bus: AudioNode | null = null; // dry + echo send
+
+// Feedback delay: each click repeats a few times, quieter and darker.
+function getBus(c: AudioContext) {
+  if (bus) return bus;
+  const input = c.createGain();
+  input.connect(c.destination); // dry
+
+  const delay = c.createDelay(1);
+  delay.delayTime.value = 0.14;
+  const feedback = c.createGain();
+  feedback.gain.value = 0.42;
+  const tone = c.createBiquadFilter();
+  tone.type = "lowpass";
+  tone.frequency.value = 2600;
+  const wet = c.createGain();
+  wet.gain.value = 0.55;
+
+  input.connect(delay);
+  delay.connect(tone);
+  tone.connect(feedback);
+  feedback.connect(delay);
+  tone.connect(wet);
+  wet.connect(c.destination);
+
+  bus = input;
+  return bus;
+}
 let enabled = true;
 
 export function setSoundEnabled(on: boolean) {
@@ -39,7 +67,8 @@ export function playClick() {
   band.Q.value = 1.2;
   const nGain = ctx.createGain();
   nGain.gain.value = 0.35;
-  noise.connect(band).connect(nGain).connect(ctx.destination);
+  const out = getBus(ctx);
+  noise.connect(band).connect(nGain).connect(out);
   noise.start(t);
 
   // Tiny pitched tap underneath for a bit of weight.
@@ -50,7 +79,7 @@ export function playClick() {
   const oGain = ctx.createGain();
   oGain.gain.setValueAtTime(0.12, t);
   oGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
-  osc.connect(oGain).connect(ctx.destination);
+  osc.connect(oGain).connect(out);
   osc.start(t);
   osc.stop(t + 0.05);
 }

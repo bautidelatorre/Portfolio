@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { FULL_NAME, GMAIL_COMPOSE_HREF, LOCATION, SECTIONS } from "./constants";
+import { FULL_NAME, LOCATION, SECTIONS } from "./constants";
 import { usePanel } from "./PanelContext";
 
 export function TopBar({ role }: { role: string }) {
@@ -78,14 +78,16 @@ export function TopBar({ role }: { role: string }) {
               +
             </span>
           </button>
-          <a
-            href={GMAIL_COMPOSE_HREF}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-[#111]/50 transition hover:text-[#111]"
+          <button
+            type="button"
+            onClick={() => {
+              setPanel("contact");
+              setOpen(false);
+            }}
+            className="text-[#111]/50 uppercase transition hover:text-[#111]"
           >
             Start a project
-          </a>
+          </button>
         </div>
       </div>
 

@@ -1,5 +1,5 @@
 export const FULL_NAME = "Bautista de la Torre";
-export const LOCATION = "Buenos Aires, Argentina";
+export const LOCATION = "Córdoba, Argentina";
 export const MAIL_TO = "bautidelatorre@gmail.com";
 const MAIL_SUBJECT = "Let's work together";
 const MAIL_BODY = "Hi Bautista,\n\nI'd love to tell you about a project I have in mind.\n\n";
