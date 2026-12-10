@@ -3,8 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { Project } from "@/lib/types";
+import { usePanel } from "./PanelContext";
+import { playClick, unlockAudio } from "./clickSound";
 
-const STEP_VH = 60; // scroll distance (in vh) per project
 const CELL_ASPECT = 3 / 4; // cell height / width
 const LABEL_GAP = 26; // px between labels
 const LABEL_WINDOW = 3; // labels shown above/below the active one
@@ -48,12 +49,12 @@ void main() {
 
   // Vertical mapping: content is slightly magnified toward the edges.
   float dy = p.y - cy;
-  float v = u_pos + 0.5 + dy / cellH * (1.0 - 0.18 * bend);
+  float v = u_pos + 0.5 + dy / cellH * (1.0 - 0.12 * bend);
   float x = (p.x - cx) / halfW;                // -1 .. 1 inside the column
   float u = x * 0.5 + 0.5;
 
   // Chromatic aberration grows with the bend.
-  float ca = 0.014 * bend;
+  float ca = 0.007 * bend;
   float inside = step(abs(x), 1.0);
   vec3 col;
   col.r = sampleStrip(u + ca * x, v + ca * 0.6 * sign(ny), 0.0).r;
@@ -62,13 +63,13 @@ void main() {
 
   // Bent areas get a touch of blur and darkening.
   vec3 soft = sampleStrip(u, v, 3.5 * bend);
-  col = mix(col, soft, 0.45 * bend);
-  col *= 1.0 - 0.25 * bend;
+  col = mix(col, soft, 0.3 * bend);
+  col *= 1.0 - 0.2 * bend;
 
   // Glow outside the column edges, from a heavily blurred sample.
   float d = max(abs(x) - 1.0, 0.0) * halfW;    // px beyond the edge
   vec3 glowCol = sampleStrip(clamp(u, 0.0, 1.0), v, 7.0);
-  float glow = exp(-d / (10.0 + 45.0 * bend)) * (0.12 + 0.7 * bend);
+  float glow = exp(-d / (8.0 + 28.0 * bend)) * (0.08 + 0.45 * bend);
   vec3 outside = glowCol * glow * vec3(1.05, 0.95, 1.1);
 
   vec3 color = mix(outside, col, inside);
@@ -115,43 +116,92 @@ function compile(gl: WebGL2RenderingContext, type: number, src: string) {
 
 export function ProjectCarousel({ projects }: { projects: Project[] }) {
   const router = useRouter();
-  const sectionRef = useRef<HTMLElement>(null);
+  const { panel } = usePanel();
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const target = useRef(0);
+  const target = useRef(0); // unbounded: the wheel loops forever
   const posRef = useRef(0);
   const [pos, setPos] = useState(0);
   const [webgl, setWebgl] = useState(true);
   const count = projects.length;
+  const active = panel === "home";
 
-  // Scroll -> target position, eased each frame.
+  // Ease toward the target and tick once per project passed.
   useEffect(() => {
-    const onScroll = () => {
-      const el = sectionRef.current;
-      if (!el) return;
-      const scrollable = el.offsetHeight - window.innerHeight;
-      const progress = scrollable > 0 ? -el.getBoundingClientRect().top / scrollable : 0;
-      target.current = Math.min(Math.max(progress, 0), 1) * Math.max(count - 1, 0);
-    };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-
     let raf = 0;
+    let lastIndex = Math.round(posRef.current);
     const tick = () => {
       const cur = posRef.current;
-      let next = cur + (target.current - cur) * 0.09;
+      let next = cur + (target.current - cur) * 0.14;
       if (Math.abs(target.current - next) < 0.0005) next = target.current;
       posRef.current = next;
+      const index = Math.round(next);
+      if (index !== lastIndex) {
+        lastIndex = index;
+        playClick();
+      }
       setPos((prev) => (Math.abs(prev - next) > 0.0005 ? next : prev));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      cancelAnimationFrame(raf);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  // Input: one wheel notch / arrow key / swipe = one project.
+  useEffect(() => {
+    if (!active || count === 0) return;
+    const modalOpen = () => new URLSearchParams(window.location.search).has("project");
+    const step = (dir: number) => {
+      // Never let the target run more than one project ahead of the view.
+      const base = Math.round(posRef.current);
+      target.current = Math.max(base - 2, Math.min(base + 2, Math.round(target.current) + dir));
     };
-  }, [count]);
+
+    let acc = 0;
+    let lockUntil = 0;
+    const onWheel = (e: WheelEvent) => {
+      if (modalOpen()) return;
+      e.preventDefault();
+      const now = performance.now();
+      if (now < lockUntil) return;
+      acc += e.deltaY;
+      if (Math.abs(acc) >= 30) {
+        step(Math.sign(acc));
+        acc = 0;
+        lockUntil = now + 180; // absorbs trackpad inertia
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (modalOpen()) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowRight") step(1);
+      if (e.key === "ArrowUp" || e.key === "ArrowLeft") step(-1);
+    };
+    let touchY: number | null = null;
+    const onTouchStart = (e: TouchEvent) => {
+      unlockAudio();
+      touchY = e.touches[0]?.clientY ?? null;
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      if (touchY === null || modalOpen()) return;
+      const y = e.touches[0]!.clientY;
+      if (Math.abs(y - touchY) > 45) {
+        step(y < touchY ? 1 : -1);
+        touchY = y;
+      }
+    };
+    const unlock = () => unlockAudio();
+    window.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: true });
+    window.addEventListener("pointerdown", unlock);
+    return () => {
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("pointerdown", unlock);
+    };
+  }, [active, count]);
 
   // WebGL renderer.
   useEffect(() => {
@@ -254,7 +304,7 @@ export function ProjectCarousel({ projects }: { projects: Project[] }) {
       gl.uniform1f(uPos, posRef.current);
       gl.uniform1f(uCount, count);
       gl.uniform1f(uColW, colW);
-      gl.uniform1f(uFlare, w < 768 ? 0.25 : 0.95);
+      gl.uniform1f(uFlare, w < 768 ? 0.15 : 0.55);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       raf = requestAnimationFrame(draw);
     };
@@ -267,30 +317,39 @@ export function ProjectCarousel({ projects }: { projects: Project[] }) {
       gl.deleteBuffer(buf);
       gl.deleteProgram(program);
     };
-  }, [projects, count]);
+  }, [projects, count, active]);
 
-  // Drag on the canvas scrolls the page.
-  const drag = useRef<{ y: number; moved: boolean } | null>(null);
+  // Mouse drag steps through projects; a click on the center opens one.
+  const drag = useRef<{ y: number; acc: number; moved: boolean } | null>(null);
   function onPointerDown(e: React.PointerEvent) {
-    drag.current = { y: e.clientY, moved: false };
+    unlockAudio();
+    drag.current = { y: e.clientY, acc: 0, moved: false };
     if (e.pointerType === "mouse") (e.target as HTMLElement).setPointerCapture(e.pointerId);
   }
   function onPointerMove(e: React.PointerEvent) {
-    if (!drag.current || e.pointerType !== "mouse") return;
-    const dy = e.clientY - drag.current.y;
-    if (Math.abs(dy) > 3) drag.current.moved = true;
-    drag.current.y = e.clientY;
-    window.scrollBy(0, -dy * 1.6);
+    const d = drag.current;
+    if (!d || e.pointerType !== "mouse") return;
+    const dy = e.clientY - d.y;
+    d.y = e.clientY;
+    d.acc += dy;
+    if (Math.abs(d.acc) > 4) d.moved = true;
+    if (Math.abs(d.acc) > 90) {
+      target.current = Math.round(target.current) + (d.acc < 0 ? 1 : -1);
+      d.acc = 0;
+    }
   }
   function onPointerUp(e: React.PointerEvent) {
     const d = drag.current;
     drag.current = null;
     if (!d || d.moved) return;
-    // A click near the center opens the active project.
     const rect = (e.target as HTMLElement).getBoundingClientRect();
-    const fromCenter = Math.abs(e.clientY - (rect.top + rect.height / 2));
-    if (fromCenter < rect.height * 0.25) openProject(Math.round(posRef.current));
+    const fromCenter = e.clientY - (rect.top + rect.height / 2);
+    if (Math.abs(fromCenter) < rect.height * 0.22) openProject(current);
+    else target.current = Math.round(target.current) + (fromCenter > 0 ? 1 : -1);
   }
+
+  const mod = (n: number) => ((n % count) + count) % count;
+  const current = count > 0 ? mod(Math.round(pos)) : 0;
 
   function openProject(i: number) {
     const p = projects[i];
@@ -298,17 +357,17 @@ export function ProjectCarousel({ projects }: { projects: Project[] }) {
   }
 
   function goTo(index: number) {
-    const el = sectionRef.current;
-    if (!el) return;
-    const scrollable = el.offsetHeight - window.innerHeight;
-    const top = el.offsetTop + (count > 1 ? (index / (count - 1)) * scrollable : 0);
-    window.scrollTo({ top, behavior: "smooth" });
+    // Shortest way around the loop.
+    let delta = index - current;
+    if (delta > count / 2) delta -= count;
+    if (delta < -count / 2) delta += count;
+    target.current = Math.round(target.current) + delta;
   }
 
-  const active = Math.min(Math.max(Math.round(pos), 0), count - 1);
-
   function labelStyle(i: number, side: "left" | "right") {
-    const d = i - pos;
+    let d = i - mod(pos) ;
+    if (d > count / 2) d -= count;
+    if (d < -count / 2) d += count;
     const a = Math.abs(d);
     const indent = Math.max(0, LABEL_WINDOW - a) * 7; // arc: center sits furthest in
     const opacity = a > LABEL_WINDOW + 0.5 ? 0 : Math.max(0.25, 1 - a * 0.25);
@@ -319,15 +378,10 @@ export function ProjectCarousel({ projects }: { projects: Project[] }) {
     };
   }
 
+  if (!active) return null;
+
   return (
-    <section
-      id="home"
-      ref={sectionRef}
-      aria-label="Projects"
-      style={{ height: `${100 + STEP_VH * Math.max(count - 1, 0)}vh` }}
-      className="relative"
-    >
-      <div className="sticky top-0 h-screen overflow-hidden">
+    <section id="home" aria-label="Projects" className="fixed inset-0 h-[100dvh] overflow-hidden">
         {webgl ? (
           <canvas
             ref={canvasRef}
@@ -335,19 +389,19 @@ export function ProjectCarousel({ projects }: { projects: Project[] }) {
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
-            className="absolute inset-0 h-full w-full cursor-grab touch-pan-y active:cursor-grabbing"
+            className="absolute inset-0 h-full w-full cursor-grab touch-none active:cursor-grabbing"
           />
         ) : (
           <button
             type="button"
-            onClick={() => openProject(active)}
+            onClick={() => openProject(current)}
             className="absolute top-1/2 left-1/2 aspect-[4/3] w-[78vw] -translate-x-1/2 -translate-y-1/2 overflow-hidden md:w-[36vw]"
           >
-            {projects[active]?.images[0]?.url && (
+            {projects[current]?.images[0]?.url && (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={projects[active]!.images[0]!.url}
-                alt={projects[active]!.images[0]!.alt}
+                src={projects[current]!.images[0]!.url}
+                alt={projects[current]!.images[0]!.alt}
                 className="h-full w-full object-cover"
               />
             )}
@@ -364,8 +418,8 @@ export function ProjectCarousel({ projects }: { projects: Project[] }) {
             >
               <button
                 type="button"
-                onClick={() => (i === active ? openProject(i) : goTo(i))}
-                className={`relative pl-4 text-left ${i === active ? "text-white" : "text-white/70 hover:text-white"}`}
+                onClick={() => (i === current ? openProject(i) : goTo(i))}
+                className={`relative pl-4 text-left ${i === current ? "text-white" : "text-white/70 hover:text-white"}`}
               >
                 <svg
                   width="8"
@@ -373,7 +427,7 @@ export function ProjectCarousel({ projects }: { projects: Project[] }) {
                   viewBox="0 0 8 10"
                   aria-hidden="true"
                   className="absolute top-1/2 left-0 -mt-[5px] transition-opacity duration-300"
-                  style={{ opacity: i === active ? 1 : 0 }}
+                  style={{ opacity: i === current ? 1 : 0 }}
                 >
                   <path d="M0 0 L8 5 L0 10 Z" fill="currentColor" />
                 </svg>
@@ -393,8 +447,8 @@ export function ProjectCarousel({ projects }: { projects: Project[] }) {
             >
               <button
                 type="button"
-                onClick={() => (i === active ? openProject(i) : goTo(i))}
-                className={`relative pr-4 text-right ${i === active ? "text-white" : "text-white/70 hover:text-white"}`}
+                onClick={() => (i === current ? openProject(i) : goTo(i))}
+                className={`relative pr-4 text-right ${i === current ? "text-white" : "text-white/70 hover:text-white"}`}
               >
                 {project.tags[0] ?? "Project"}
                 <svg
@@ -403,7 +457,7 @@ export function ProjectCarousel({ projects }: { projects: Project[] }) {
                   viewBox="0 0 8 10"
                   aria-hidden="true"
                   className="absolute top-1/2 right-0 -mt-[5px] transition-opacity duration-300"
-                  style={{ opacity: i === active ? 1 : 0 }}
+                  style={{ opacity: i === current ? 1 : 0 }}
                 >
                   <path d="M8 0 L0 5 L8 10 Z" fill="currentColor" />
                 </svg>
@@ -415,14 +469,13 @@ export function ProjectCarousel({ projects }: { projects: Project[] }) {
         {/* Mobile caption */}
         <div className="pointer-events-none absolute bottom-16 left-0 z-10 flex w-full items-end justify-between px-4 md:hidden">
           <div>
-            <p className="text-white">{projects[active]?.title}</p>
-            <p className="text-white/50">{projects[active]?.tags[0]}</p>
+            <p className="text-white">{projects[current]?.title}</p>
+            <p className="text-white/50">{projects[current]?.tags[0]}</p>
           </div>
           <p className="text-white/50">
-            {String(active + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
+            {String(current + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
           </p>
         </div>
-      </div>
     </section>
   );
 }

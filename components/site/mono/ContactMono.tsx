@@ -3,7 +3,7 @@ import { GMAIL_COMPOSE_HREF, MAIL_TO } from "./constants";
 
 export function ContactMono({ copy }: { copy: SiteCopy }) {
   return (
-    <section id="contact" className="flex min-h-[80vh] flex-col justify-center px-4 pt-32 pb-40 sm:px-5">
+    <section id="contact" className="flex min-h-[100dvh] flex-col justify-center px-4 pt-44 pb-32 sm:px-5">
       <p className="mb-6 text-white/50">Contact</p>
       <p className="max-w-3xl text-[22px] leading-[1.2] tracking-[-0.03em] normal-case sm:text-[34px]">
         {copy.contactHeadline}

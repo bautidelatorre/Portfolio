@@ -3,29 +3,12 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { FULL_NAME, GMAIL_COMPOSE_HREF, LOCATION, SECTIONS } from "./constants";
+import { usePanel } from "./PanelContext";
 
 export function TopBar({ role }: { role: string }) {
   const [open, setOpen] = useState(false);
-  const [current, setCurrent] = useState<string>("Home");
-
-  useEffect(() => {
-    const els = SECTIONS.map((s) => document.getElementById(s.id)).filter(
-      (el): el is HTMLElement => el !== null
-    );
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            const match = SECTIONS.find((s) => s.id === entry.target.id);
-            if (match) setCurrent(match.label);
-          }
-        }
-      },
-      { rootMargin: "-45% 0px -50% 0px" }
-    );
-    els.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, []);
+  const { panel, setPanel } = usePanel();
+  const current = SECTIONS.find((s) => s.id === panel)?.label ?? "Home";
 
   useEffect(() => {
     if (!open) return;
@@ -60,14 +43,19 @@ export function TopBar({ role }: { role: string }) {
             <ul className="flex flex-col px-[10px] pt-4 pb-2">
               {SECTIONS.map((s) => (
                 <li key={s.id}>
-                  <a
-                    href={`#${s.id}`}
+                  <button
+                    type="button"
                     tabIndex={open ? 0 : -1}
-                    onClick={() => setOpen(false)}
-                    className="mono-roll block py-1 text-[28px] leading-none tracking-[-0.03em] sm:text-[32px]"
+                    onClick={() => {
+                      setPanel(s.id);
+                      setOpen(false);
+                    }}
+                    className={`mono-roll block py-1 text-left text-[28px] leading-none tracking-[-0.03em] sm:text-[32px] ${
+                      panel === s.id ? "opacity-40" : ""
+                    }`}
                   >
                     {s.label}
-                  </a>
+                  </button>
                 </li>
               ))}
             </ul>

@@ -11,6 +11,7 @@ import { ContactMono } from "@/components/site/mono/ContactMono";
 import { FooterBar } from "@/components/site/mono/FooterBar";
 import { MonoProjectModal } from "@/components/site/mono/MonoProjectModal";
 import { roleFromHeadline } from "@/components/site/mono/constants";
+import { Panel, PanelProvider } from "@/components/site/mono/PanelContext";
 
 export default async function Home() {
   const [projects, settings] = await Promise.all([
@@ -19,23 +20,28 @@ export default async function Home() {
   ]);
   const visibleProjects = projects.length > 0 ? projects : placeholderProjects;
   const copy = { ...DEFAULT_SITE_COPY, ...settings.siteCopy };
-  const visible = new Set(
-    settings.sectionOrder.filter((s) => s.visible).map((s) => s.key)
-  );
 
   return (
-    <div className="mono-site w-full flex-1">
-      <TopBar role={roleFromHeadline(copy.heroHeadline)} />
-      <main className="flex-1">
-        <ProjectCarousel projects={visibleProjects} />
-        {visible.has("projects") && <WorkIndex projects={visibleProjects} />}
-        {visible.has("about") && <AboutMono copy={copy} />}
-        {visible.has("contact") && <ContactMono copy={copy} />}
-      </main>
-      <FooterBar name={copy.footerName} />
-      <Suspense fallback={null}>
-        <MonoProjectModal projects={visibleProjects} />
-      </Suspense>
-    </div>
+    <PanelProvider>
+      <div className="mono-site w-full flex-1">
+        <TopBar role={roleFromHeadline(copy.heroHeadline)} />
+        <main className="flex-1">
+          <ProjectCarousel projects={visibleProjects} />
+          <Panel id="work">
+            <WorkIndex projects={visibleProjects} />
+          </Panel>
+          <Panel id="about">
+            <AboutMono copy={copy} />
+          </Panel>
+          <Panel id="contact">
+            <ContactMono copy={copy} />
+          </Panel>
+        </main>
+        <FooterBar name={copy.footerName} />
+        <Suspense fallback={null}>
+          <MonoProjectModal projects={visibleProjects} />
+        </Suspense>
+      </div>
+    </PanelProvider>
   );
 }

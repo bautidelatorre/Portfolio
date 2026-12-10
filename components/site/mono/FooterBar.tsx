@@ -1,4 +1,5 @@
 import { SOCIAL_LINKS } from "./constants";
+import { SoundToggle } from "./SoundToggle";
 
 export function FooterBar({ name }: { name: string }) {
   return (
@@ -7,6 +8,9 @@ export function FooterBar({ name }: { name: string }) {
         {name} {new Date().getFullYear()}. All rights reserved
       </p>
       <ul className="pointer-events-auto flex gap-4">
+        <li>
+          <SoundToggle />
+        </li>
         {SOCIAL_LINKS.map((link) => (
           <li key={link.label}>
             <a
