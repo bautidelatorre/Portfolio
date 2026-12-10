@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Zalando_Sans } from "next/font/google";
+import { DM_Mono, Geist, Geist_Mono, Zalando_Sans } from "next/font/google";
 import { getSiteSettings } from "@/lib/actions/settings";
 import { googleFontStylesheetUrl } from "@/lib/google-fonts";
 import { ThemeStyle } from "@/components/site/ThemeStyle";
-import { CursorGlow } from "@/components/site/CursorGlow";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -16,6 +15,12 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const dmMono = DM_Mono({
+  variable: "--font-dm-mono",
+  subsets: ["latin"],
+  weight: ["300", "400", "500"],
+});
+
 const zalandoSans = Zalando_Sans({
   variable: "--font-zalando-sans",
   subsets: ["latin"],
@@ -23,7 +28,7 @@ const zalandoSans = Zalando_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Bautista — Design",
+  title: "Bautista de la Torre — Industrial Designer",
   description: "Bautista's design portfolio.",
 };
 
@@ -38,7 +43,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${zalandoSans.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${zalandoSans.variable} ${dmMono.variable} h-full antialiased`}
     >
       <head>
         {fontUrl && (
@@ -56,8 +61,6 @@ export default async function RootLayout({
         />
       </head>
       <body className="min-h-full flex flex-col">
-        <div className="noise-overlay" aria-hidden="true" />
-        <CursorGlow color={settings.cursorGlowColor} size={settings.cursorGlowSize} />
         {children}
       </body>
     </html>
