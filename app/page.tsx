@@ -4,7 +4,7 @@ import { getSiteSettings } from "@/lib/actions/settings";
 import { placeholderProjects } from "@/lib/placeholder-data";
 import { DEFAULT_SITE_COPY } from "@/lib/db/schema";
 import { TopBar } from "@/components/site/mono/TopBar";
-import { ProjectStack } from "@/components/site/mono/ProjectStack";
+import { ProjectCarousel } from "@/components/site/mono/ProjectCarousel";
 import { WorkIndex } from "@/components/site/mono/WorkIndex";
 import { AboutMono } from "@/components/site/mono/AboutMono";
 import { ContactMono } from "@/components/site/mono/ContactMono";
@@ -27,7 +27,7 @@ export default async function Home() {
     <div className="mono-site w-full flex-1">
       <TopBar role={roleFromHeadline(copy.heroHeadline)} />
       <main className="flex-1">
-        <ProjectStack projects={visibleProjects} />
+        <ProjectCarousel projects={visibleProjects} />
         {visible.has("projects") && <WorkIndex projects={visibleProjects} />}
         {visible.has("about") && <AboutMono copy={copy} />}
         {visible.has("contact") && <ContactMono copy={copy} />}
