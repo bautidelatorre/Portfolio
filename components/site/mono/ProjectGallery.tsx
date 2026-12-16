@@ -46,7 +46,9 @@ void main() {
   float cy = u_res.y * 0.5;
   float ny = (p.y - cy) / cy;
   float a = abs(ny);
-  float bend = pow(max(a - 0.42, 0.0) / 0.58, 2.2);
+  // Flat column: no bending, RGB split or blur inside projects, so every
+  // image reads exactly as shot. (u_flare is kept for parity with the home.)
+  float bend = 0.0 * a * u_flare;
   float halfW = u_colW * 0.5 * (1.0 + u_flare * bend);
 
   float dy = p.y - cy;
