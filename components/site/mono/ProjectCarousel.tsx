@@ -19,7 +19,7 @@ void main() { gl_Position = vec4(a_pos, 0.0, 1.0); }`;
 // and a soft glow on the bent parts.
 const FRAG = `#version 300 es
 precision highp float;
-uniform sampler2D u_tex;
+uniform highp sampler2DArray u_tex;
 uniform vec2 u_res;      // canvas size in px
 uniform float u_pos;     // scroll position in cells
 uniform float u_count;   // number of cells
@@ -29,11 +29,12 @@ out vec4 outColor;
 
 float wrap(float v) { return v - u_count * floor(v / u_count); }
 
+float g_lod; // mip level from continuous coords (avoids seams at cell edges)
+
 vec3 sampleStrip(float u, float v, float bias) {
-  float cell = floor(wrap(v));
-  float local = fract(v);
-  vec2 uv = vec2(clamp(u, 0.0, 1.0), (cell + local) / u_count);
-  return texture(u_tex, uv, bias).rgb;
+  float layer = floor(wrap(v));
+  vec3 uvl = vec3(clamp(u, 0.0, 1.0), fract(v), layer);
+  return textureLod(u_tex, uvl, max(g_lod + bias, 0.0)).rgb;
 }
 
 void main() {
@@ -52,6 +53,11 @@ void main() {
   float v = u_pos + 0.5 + dy / cellH * (1.0 - 0.12 * bend);
   float x = (p.x - cx) / halfW;                // -1 .. 1 inside the column
   float u = x * 0.5 + 0.5;
+  vec2 texSize = vec2(textureSize(u_tex, 0).xy);
+  vec2 st = vec2(u, v) * texSize;
+  vec2 dx = dFdx(st);
+  vec2 dy2 = dFdy(st);
+  g_lod = 0.5 * log2(max(dot(dx, dx), dot(dy2, dy2)));
 
   // Chromatic aberration grows with the bend.
   float ca = 0.007 * bend;
@@ -77,8 +83,7 @@ void main() {
 }`;
 
 function proxied(url: string) {
-  if (url.startsWith("/")) return url;
-  return `/_next/image?url=${encodeURIComponent(url)}&w=1080&q=75`;
+  return `/_next/image?url=${encodeURIComponent(url)}&w=3840&q=95`;
 }
 
 function loadImage(src: string, crossOrigin: boolean): Promise<HTMLImageElement> {
@@ -93,11 +98,14 @@ function loadImage(src: string, crossOrigin: boolean): Promise<HTMLImageElement>
 
 async function loadProjectImage(url: string | undefined) {
   if (!url) return null;
+  if (url.startsWith("/")) return loadImage(url, false).catch(() => null);
+  // Prefer the untouched original; if its host blocks cross-origin reads,
+  // fall back to a full-size, high-quality copy from the image optimizer.
   try {
-    return await loadImage(proxied(url), false);
+    return await loadImage(url, true);
   } catch {
     try {
-      return await loadImage(url, true);
+      return await loadImage(proxied(url), false);
     } catch {
       return null;
     }
@@ -239,54 +247,61 @@ export function ProjectCarousel({ projects }: { projects: Project[] }) {
     const uColW = gl.getUniformLocation(program, "u_colW");
     const uFlare = gl.getUniformLocation(program, "u_flare");
 
-    // Build a vertical atlas: one 4:3 cell per project.
+    // One texture layer per project, sized to the column's real pixel width
+    // so covers are drawn at (or above) screen resolution.
     const maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
-    let cellW = 1024;
-    while (cellW * CELL_ASPECT * count > maxTex && cellW > 256) cellW = Math.floor(cellW * 0.8);
+    const dpr0 = Math.min(window.devicePixelRatio || 1, 2);
+    const vw = window.innerWidth;
+    const colPx = (vw < 768 ? vw * 0.78 : Math.min(vw * 0.36, 720)) * dpr0;
+    const cellW = Math.min(maxTex, 2048, Math.max(1024, Math.ceil(colPx * 1.15)));
     const cellH = Math.round(cellW * CELL_ASPECT);
-    const atlas = document.createElement("canvas");
-    atlas.width = cellW;
-    atlas.height = cellH * count;
-    const ctx = atlas.getContext("2d")!;
-    ctx.fillStyle = "#111";
-    ctx.fillRect(0, 0, atlas.width, atlas.height);
+    const cell = document.createElement("canvas");
+    cell.width = cellW;
+    cell.height = cellH;
+    const ctx = cell.getContext("2d")!;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
 
     const tex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
-    const upload = () => {
-      gl.bindTexture(gl.TEXTURE_2D, tex);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
-      gl.generateMipmap(gl.TEXTURE_2D);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const levels = Math.floor(Math.log2(Math.max(cellW, cellH))) + 1;
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, levels, gl.RGBA8, cellW, cellH, count);
+
+    const putLayer = (i: number) => {
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
+      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, cellW, cellH, 1, gl.RGBA, gl.UNSIGNED_BYTE, cell);
+      gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
     };
-    upload();
+    ctx.fillStyle = "#111";
+    for (let i = 0; i < count; i++) {
+      ctx.fillRect(0, 0, cellW, cellH);
+      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, cellW, cellH, 1, gl.RGBA, gl.UNSIGNED_BYTE, cell);
+    }
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
 
     let disposed = false;
     projects.forEach(async (project, i) => {
       const img = await loadProjectImage(project.images[0]?.url);
       if (disposed) return;
-      const y = i * cellH;
+      ctx.fillStyle = "#111";
+      ctx.fillRect(0, 0, cellW, cellH);
       if (img) {
         // object-fit: cover
-        const scale = Math.max(cellW / img.width, cellH / img.height);
-        const w = img.width * scale;
-        const h = img.height * scale;
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(0, y, cellW, cellH);
-        ctx.clip();
-        ctx.drawImage(img, (cellW - w) / 2, y + (cellH - h) / 2, w, h);
-        ctx.restore();
+        const scale = Math.max(cellW / img.naturalWidth, cellH / img.naturalHeight);
+        const w = img.naturalWidth * scale;
+        const h = img.naturalHeight * scale;
+        ctx.drawImage(img, (cellW - w) / 2, (cellH - h) / 2, w, h);
       } else {
         ctx.fillStyle = "rgba(255,255,255,0.3)";
         ctx.font = `${Math.round(cellW / 28)}px monospace`;
         ctx.textAlign = "center";
-        ctx.fillText(project.title.toUpperCase(), cellW / 2, y + cellH / 2);
+        ctx.fillText(project.title.toUpperCase(), cellW / 2, cellH / 2);
       }
-      upload();
+      putLayer(i);
     });
 
     let raf = 0;
