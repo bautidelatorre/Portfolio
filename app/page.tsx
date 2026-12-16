@@ -9,7 +9,7 @@ import { WorkIndex } from "@/components/site/mono/WorkIndex";
 import { AboutMono } from "@/components/site/mono/AboutMono";
 import { BriefPanel } from "@/components/site/mono/BriefPanel";
 import { FooterBar } from "@/components/site/mono/FooterBar";
-import { MonoProjectModal } from "@/components/site/mono/MonoProjectModal";
+import { ProjectGallery } from "@/components/site/mono/ProjectGallery";
 import { roleFromHeadline } from "@/components/site/mono/constants";
 import { Panel, PanelProvider } from "@/components/site/mono/PanelContext";
 import { EnterGate } from "@/components/site/mono/EnterGate";
@@ -41,7 +41,7 @@ export default async function Home() {
         <FooterBar name={copy.footerName} />
         <EnterGate role={roleFromHeadline(copy.heroHeadline)} />
         <Suspense fallback={null}>
-          <MonoProjectModal projects={visibleProjects} />
+          <ProjectGallery projects={visibleProjects} />
         </Suspense>
       </div>
     </PanelProvider>
