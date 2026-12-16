@@ -67,7 +67,7 @@ export function MonoProjectModal({ projects }: { projects: Project[] }) {
       onClick={close}
     >
       <div
-        className="max-h-[90vh] w-full max-w-4xl overflow-y-auto bg-[#0b0b0b] text-white"
+        className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-[2px] bg-[#0b0b0b] text-white"
         onClick={(e) => e.stopPropagation()}
       >
         <div
@@ -91,14 +91,14 @@ export function MonoProjectModal({ projects }: { projects: Project[] }) {
             <>
               <button
                 onClick={() => step(-1)}
-                className="absolute top-1/2 left-3 flex h-9 w-9 -translate-y-1/2 items-center justify-center bg-[#efefef] text-lg leading-none text-[#111]"
+                className="absolute top-1/2 left-3 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-[2px] bg-[#efefef] text-lg leading-none text-[#111]"
                 aria-label="Previous image"
               >
                 ‹
               </button>
               <button
                 onClick={() => step(1)}
-                className="absolute top-1/2 right-3 flex h-9 w-9 -translate-y-1/2 items-center justify-center bg-[#efefef] text-lg leading-none text-[#111]"
+                className="absolute top-1/2 right-3 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-[2px] bg-[#efefef] text-lg leading-none text-[#111]"
                 aria-label="Next image"
               >
                 ›
@@ -123,7 +123,7 @@ export function MonoProjectModal({ projects }: { projects: Project[] }) {
 
           <button
             onClick={close}
-            className="absolute top-3 right-3 flex h-9 w-9 items-center justify-center bg-[#efefef] text-lg leading-none text-[#111]"
+            className="absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-[2px] bg-[#efefef] text-lg leading-none text-[#111]"
             aria-label="Close"
           >
             ×
@@ -135,7 +135,7 @@ export function MonoProjectModal({ projects }: { projects: Project[] }) {
             {project.tags.map((tag) => (
               <span
                 key={tag}
-                className="border border-white/20 px-2 py-1 text-white/60"
+                className="rounded-[2px] border border-white/20 px-2 py-1 text-white/60"
               >
                 {tag}
               </span>
@@ -148,7 +148,7 @@ export function MonoProjectModal({ projects }: { projects: Project[] }) {
               href={project.externalUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-6 inline-block bg-[#efefef] px-4 py-2.5 text-[#111] transition hover:bg-white"
+              className="mt-6 inline-block rounded-[2px] bg-[#efefef] px-4 py-2.5 text-[#111] transition hover:bg-white"
             >
               View project ↗
             </a>

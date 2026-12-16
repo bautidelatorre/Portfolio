@@ -12,7 +12,7 @@ export function AboutMono({ copy }: { copy: SiteCopy }) {
           alt={`Photo of ${FULL_NAME}`}
           width={680}
           height={680}
-          className="aspect-square w-full max-w-[340px] object-cover grayscale transition duration-700 hover:grayscale-0"
+          className="aspect-square w-full max-w-[340px] rounded-[2px] object-cover grayscale transition duration-700 hover:grayscale-0"
         />
       </div>
       <div className="md:pt-9">

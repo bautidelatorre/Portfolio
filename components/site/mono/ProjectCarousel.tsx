@@ -61,7 +61,9 @@ void main() {
 
   // Chromatic aberration grows with the bend.
   float ca = 0.007 * bend;
-  float inside = step(abs(x), 1.0);
+  // Anti-aliased column edge: fade across ~1.5 device pixels.
+  float aa = max(fwidth(x) * 1.5, 1e-4);
+  float inside = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, abs(x));
   vec3 col;
   col.r = sampleStrip(u + ca * x, v + ca * 0.6 * sign(ny), 0.0).r;
   col.g = sampleStrip(u, v, 0.0).g;

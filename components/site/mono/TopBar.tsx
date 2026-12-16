@@ -19,14 +19,14 @@ export function TopBar({ role }: { role: string }) {
 
   return (
     <header className="mono-fade-down fixed top-0 left-0 z-40 flex w-full flex-col items-start gap-3 p-4 sm:flex-row sm:gap-[25px] sm:p-5">
-      <div className="w-full bg-[#efefef] text-[#111] sm:w-[340px]">
+      <div className="w-full rounded-[2px] bg-[#efefef] text-[#111] sm:w-[340px]">
         <div className="flex items-start gap-3 p-[10px]">
           <Image
             src="/foto-bautista.jpg"
             alt={`Portrait of ${FULL_NAME}`}
             width={100}
             height={100}
-            className="h-[50px] w-[50px] object-cover grayscale"
+            className="h-[50px] w-[50px] rounded-[2px] object-cover grayscale"
             priority
           />
           <div className="pt-1">

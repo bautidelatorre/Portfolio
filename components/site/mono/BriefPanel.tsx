@@ -48,13 +48,13 @@ export function BriefPanel() {
           <Info label="Response">Within 48 hours, Monday to Friday</Info>
           <Info label="Status">
             <span className="inline-flex items-center gap-2">
-              <span className="inline-block h-[6px] w-[6px] bg-white" aria-hidden="true" />
+              <span className="inline-block h-[6px] w-[6px] rounded-[1px] bg-white" aria-hidden="true" />
               Open for new projects
             </span>
           </Info>
         </aside>
 
-        <form action={action} className="flex w-full max-w-[820px] flex-col bg-[#0b0b0b] p-6">
+        <form action={action} className="flex w-full max-w-[820px] flex-col rounded-[2px] bg-[#0b0b0b] p-6">
           <div className="mb-8 flex items-start justify-between">
             <div>
               <p>New brief</p>
@@ -92,7 +92,7 @@ export function BriefPanel() {
                   {SERVICES.map((s) => (
                     <label key={s} className="flex cursor-pointer items-center gap-2">
                       <input type="checkbox" name="services" value={s} className="peer sr-only" />
-                      <span className="flex h-[11px] w-[11px] items-center justify-center border border-white/70 peer-checked:bg-white peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-white" aria-hidden="true" />
+                      <span className="flex h-[11px] w-[11px] items-center justify-center rounded-[2px] border border-white/70 peer-checked:bg-white peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-white" aria-hidden="true" />
                       {s}
                     </label>
                   ))}
@@ -118,12 +118,12 @@ export function BriefPanel() {
                 <button
                   type="submit"
                   disabled={!ready || pending}
-                  className="flex w-full items-center justify-between bg-[#1c1c1c] px-3 py-3 text-left transition enabled:hover:bg-[#efefef] enabled:hover:text-[#111] disabled:cursor-not-allowed"
+                  className="flex w-full items-center justify-between rounded-[2px] bg-[#1c1c1c] px-3 py-3 text-left transition enabled:hover:bg-[#efefef] enabled:hover:text-[#111] disabled:cursor-not-allowed"
                 >
                   <span className={ready ? "" : "text-white/70"}>{pending ? "Sending…" : "Send message"}</span>
                   <span className="flex items-center gap-2 text-white/40">
                     {state?.ok === false ? state.error : ready ? "Ready" : "Fill in 01, 02 and 04"}
-                    <span className="inline-block h-[6px] w-[6px] bg-current" aria-hidden="true" />
+                    <span className="inline-block h-[6px] w-[6px] rounded-[1px] bg-current" aria-hidden="true" />
                   </span>
                 </button>
               </div>

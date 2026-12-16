@@ -25,7 +25,7 @@ export function WorkIndex({ projects }: { projects: Project[] }) {
                 <span className="col-start-2 text-white/50 sm:col-start-auto">
                   {project.tags.join(" / ")}
                 </span>
-                <span className="relative hidden h-14 w-20 overflow-hidden sm:block">
+                <span className="relative hidden h-14 w-20 overflow-hidden rounded-[2px] sm:block">
                   {cover?.url && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
