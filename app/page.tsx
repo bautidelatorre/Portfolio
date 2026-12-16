@@ -12,6 +12,7 @@ import { FooterBar } from "@/components/site/mono/FooterBar";
 import { MonoProjectModal } from "@/components/site/mono/MonoProjectModal";
 import { roleFromHeadline } from "@/components/site/mono/constants";
 import { Panel, PanelProvider } from "@/components/site/mono/PanelContext";
+import { EnterGate } from "@/components/site/mono/EnterGate";
 
 export default async function Home() {
   const [projects, settings] = await Promise.all([
@@ -38,6 +39,7 @@ export default async function Home() {
           </Panel>
         </main>
         <FooterBar name={copy.footerName} />
+        <EnterGate role={roleFromHeadline(copy.heroHeadline)} />
         <Suspense fallback={null}>
           <MonoProjectModal projects={visibleProjects} />
         </Suspense>
