@@ -302,8 +302,12 @@ function Gallery({ project, onClose }: { project: Project; onClose: () => void }
     })();
 
     let raf = 0;
-    const draw = () => {
+    let last = performance.now();
+    const draw = (now: number) => {
       raf = requestAnimationFrame(draw);
+      // Frame-rate independent easing: the same glide at 60, 120 or 144 Hz.
+      const dt = Math.min((now - last) / 1000, 0.1);
+      last = now;
       if (!tex) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = canvas.clientWidth;
@@ -312,7 +316,7 @@ function Gallery({ project, onClose }: { project: Project; onClose: () => void }
         canvas.width = Math.round(w * dpr);
         canvas.height = Math.round(h * dpr);
       }
-      pos.current += (target.current - pos.current) * 0.12;
+      pos.current += (target.current - pos.current) * (1 - Math.exp(-dt * 7.5));
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform2f(uRes, canvas.width, canvas.height);
       gl.uniform1f(uPos, pos.current);
