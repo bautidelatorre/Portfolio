@@ -73,6 +73,9 @@ void main() {
   vec3 outside = glowCol * glow * vec3(1.05, 0.95, 1.1);
 
   vec3 color = mix(outside, col, inside);
+  // Black and white covers.
+  float luma = dot(color, vec3(0.299, 0.587, 0.114));
+  color = vec3(luma);
   outColor = vec4(color, 1.0);
 }`;
 

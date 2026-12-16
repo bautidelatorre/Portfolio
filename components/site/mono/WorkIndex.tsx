@@ -31,7 +31,7 @@ export function WorkIndex({ projects }: { projects: Project[] }) {
                     <img
                       src={cover.url}
                       alt=""
-                      className="h-full w-full object-cover opacity-0 grayscale transition duration-500 group-hover:opacity-100 group-hover:grayscale-0"
+                      className="h-full w-full object-cover opacity-0 grayscale transition duration-500 group-hover:opacity-100"
                     />
                   )}
                 </span>
