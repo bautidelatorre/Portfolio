@@ -25,8 +25,8 @@ export const STUDIO_SEED: StudioSeed[] = [
   { name: "Medium Small", location: "San Francisco, EE.UU.", language: "en", priority: 3, services: "B", whatTheyDo: "Sillas, mesas e iluminación en madera, metal y vidrio.", offerNote: "Renders de catálogo y variantes.", contact: "medium-small.com" },
   { name: "Kate Greenberg", location: "San Francisco, EE.UU.", language: "en", priority: 3, services: "B + C", whatTheyDo: "Diseñadora industrial de muebles en aluminio, acero, vidrio y madera.", offerNote: "", contact: "kategreenberg.studio" },
   { name: "Noam Atelier", location: "Chicago, EE.UU.", language: "en", priority: 3, services: "B", whatTheyDo: "Muebles e iluminación a medida en madera maciza.", offerNote: "Renders para mostrar piezas a medida antes de fabricarlas.", contact: "info@noamatelier.com" },
-  { name: "Arcana", location: "Brooklyn, EE.UU.", language: "en", priority: 3, services: "B", whatTheyDo: "Muebles e iluminación a medida, dos socios.", offerNote: "", contact: "arcana.work" },
+  { name: "Arcana", location: "Brooklyn, EE.UU.", language: "en", priority: 3, services: "B", whatTheyDo: "Muebles e iluminación a medida, dos socios.", offerNote: "", contact: "info@arcana.work" },
   { name: "Jordi Pla Studio", location: "Sant Cugat, Barcelona, España", language: "es", priority: 3, services: "A + B", whatTheyDo: "Muebles, iluminación y packaging de lujo.", offerNote: "", contact: "info@jplastudio.com" },
   { name: "Sotano Studio", location: "Barcelona, España", language: "es", priority: 3, services: "A + B", whatTheyDo: "Packaging de perfumería y cosmética, muebles de exterior e iluminación.", offerNote: "Renders de producto y packaging.", contact: "sotanostudio.com" },
-  { name: "Muka Design Lab", location: "Bilbao, España", language: "es", priority: 3, services: "A + C", whatTheyDo: "Muebles, producto de consumo y electrodomésticos.", offerNote: "", contact: "mukalab.com" },
+  { name: "Muka Design Lab", location: "Bilbao, España", language: "es", priority: 3, services: "A + C", whatTheyDo: "Muebles, producto de consumo y electrodomésticos.", offerNote: "", contact: "muka@mukalab.com" },
 ];
