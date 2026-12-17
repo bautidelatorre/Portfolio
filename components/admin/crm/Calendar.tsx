@@ -2,7 +2,8 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import type { MeetingRow, StudioRow } from "@/lib/db/schema";
+import type { StudioRow } from "@/lib/db/schema";
+import type { CalendarMeeting } from "@/lib/crm/calendar";
 import { createMeeting, deleteMeeting } from "@/lib/actions/studios";
 import { isEmail } from "@/lib/studios/templates";
 import {
@@ -30,7 +31,7 @@ export function Calendar({
   now,
   meetMode,
 }: {
-  meetings: MeetingRow[];
+  meetings: CalendarMeeting[];
   studios: StudioRow[];
   prefillStudioId?: number;
   now: number;
@@ -57,7 +58,7 @@ export function Calendar({
 
   const names = useMemo(() => new Map(studios.map((s) => [s.id, s.name])), [studios]);
   const byDay = useMemo(() => {
-    const map = new Map<string, MeetingRow[]>();
+    const map = new Map<string, CalendarMeeting[]>();
     for (const m of meetings) {
       const k = dayKey(m.startsAt);
       map.set(k, [...(map.get(k) ?? []), m]);
@@ -249,6 +250,9 @@ export function Calendar({
                     <span className="font-medium">{m.title}</span>
                     {m.studioId && <span className="text-muted">· {names.get(m.studioId)}</span>}
                     <span className="text-muted">· {m.durationMin} min</span>
+                    {m.external && (
+                      <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] text-sky-700">Google Calendar</span>
+                    )}
                   </div>
                   {m.notes && <p className="mt-1 text-muted">{m.notes}</p>}
                   <div className="mt-2 flex flex-wrap gap-3 text-xs">
@@ -257,13 +261,20 @@ export function Calendar({
                         {m.link.includes("meet.google.com") ? "Entrar a Google Meet" : "Entrar a la llamada"}
                       </a>
                     )}
-                    {m.googleEventId ? (
+                    {m.external ? (
+                      m.htmlLink && (
+                        <a href={m.htmlLink} target="_blank" rel="noreferrer" className="underline">
+                          Abrir en Google Calendar
+                        </a>
+                      )
+                    ) : m.googleEventId ? (
                       <span className="text-muted">Ya está en tu Google Calendar</span>
                     ) : (
                       <a href={googleCalendarHref(m)} target="_blank" rel="noreferrer" className="underline">
                         Agregar a Google Calendar
                       </a>
                     )}
+                    {!m.external && (
                     <button
                       type="button"
                       onClick={() => {
@@ -278,6 +289,7 @@ export function Calendar({
                     >
                       Borrar
                     </button>
+                    )}
                   </div>
                 </li>
               ))}

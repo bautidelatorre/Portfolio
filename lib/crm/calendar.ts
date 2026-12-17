@@ -81,3 +81,96 @@ export async function deleteMeetEvent(eventId: string) {
     throw new Error(`Google Calendar ${res.status}`);
   }
 }
+
+// Events created straight in Google Calendar (by Bauti or from the project
+// chat) also show up in the CRM calendar and the bell. Read-only here.
+export type CalendarMeeting = {
+  id: number;
+  studioId: number | null;
+  title: string;
+  startsAt: Date;
+  durationMin: number;
+  link: string;
+  notes: string;
+  googleEventId: string;
+  createdAt: Date;
+  external?: boolean;
+  htmlLink?: string;
+};
+
+type ListedEvent = CalendarEvent & {
+  summary?: string;
+  description?: string;
+  htmlLink?: string;
+  status?: string;
+  start?: { dateTime?: string; date?: string };
+  end?: { dateTime?: string; date?: string };
+  attendees?: { email?: string }[];
+  created?: string;
+};
+
+const cache = new Map<string, { at: number; events: ListedEvent[] }>();
+
+async function listEvents(from: Date, to: Date) {
+  const key = `${from.toISOString().slice(0, 13)}|${to.toISOString().slice(0, 13)}`;
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < 60_000) return hit.events;
+  const connection = await getGmailConnection();
+  if (!connection || !canMeet(connection)) return [];
+  const accessToken = await gmailAccessToken(connection);
+  const params = new URLSearchParams({
+    timeMin: from.toISOString(),
+    timeMax: to.toISOString(),
+    singleEvents: "true",
+    orderBy: "startTime",
+    maxResults: "250",
+  });
+  const res = await fetch(`${API}?${params}`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`Google Calendar ${res.status}`);
+  const events = ((await res.json()) as { items?: ListedEvent[] }).items ?? [];
+  if (cache.size > 20) cache.clear();
+  cache.set(key, { at: Date.now(), events });
+  return events;
+}
+
+export async function googleMeetings(
+  studios: { id: number; contact: string }[],
+  knownEventIds: Set<string>,
+  from: Date,
+  to: Date
+): Promise<CalendarMeeting[]> {
+  try {
+    const events = await listEvents(from, to);
+    const byEmail = new Map(studios.map((s) => [s.contact.trim().toLowerCase(), s.id]));
+    return events
+      .filter((e) => e.status !== "cancelled" && e.start?.dateTime && !knownEventIds.has(e.id))
+      .map((e, i) => {
+        const start = new Date(e.start!.dateTime!);
+        const end = e.end?.dateTime ? new Date(e.end.dateTime) : new Date(start.getTime() + 30 * 60_000);
+        const studioId =
+          e.attendees?.map((a) => byEmail.get(a.email?.toLowerCase() ?? "")).find((id) => id !== undefined) ?? null;
+        return {
+          id: -(i + 1),
+          studioId,
+          title: e.summary || "(sin título)",
+          startsAt: start,
+          durationMin: Math.max(5, Math.round((end.getTime() - start.getTime()) / 60_000)),
+          link:
+            e.hangoutLink ||
+            e.conferenceData?.entryPoints?.find((p) => p.entryPointType === "video")?.uri ||
+            "",
+          notes: (e.description ?? "").replace(/<[^>]+>/g, " ").trim(),
+          googleEventId: e.id,
+          createdAt: e.created ? new Date(e.created) : start,
+          external: true,
+          htmlLink: e.htmlLink,
+        };
+      });
+  } catch {
+    // Expired token or no permission: the CRM keeps working with its own meetings.
+    return [];
+  }
+}

@@ -18,7 +18,7 @@ import { getGoals, kvGet, kvSet, type CrmGoals } from "@/lib/crm/kv";
 import { canMeet, canSend, disconnectGmail, getGmailConnection, gmailSend } from "@/lib/crm/gmail";
 import { isEmail } from "@/lib/studios/templates";
 import { syncGmail, type SyncResult } from "@/lib/crm/sync";
-import { createMeetEvent, deleteMeetEvent } from "@/lib/crm/calendar";
+import { createMeetEvent, deleteMeetEvent, googleMeetings, type CalendarMeeting } from "@/lib/crm/calendar";
 
 async function requireAdmin() {
   const session = await auth();
@@ -126,7 +126,7 @@ export async function setStudioInterest(id: number, interest: string): Promise<R
 export type CrmData = {
   studios: StudioRow[];
   messages: StudioMessageRow[];
-  meetings: MeetingRow[];
+  meetings: CalendarMeeting[];
   goals: CrmGoals;
   gmail: { email: string; connectedAt: string; canSend: boolean; canMeet: boolean } | null;
   lastSync: string | null;
@@ -145,17 +145,27 @@ export async function getCrmData(): Promise<CrmData> {
     getGmailConnection(),
     kvGet<string>("gmail_last_sync"),
   ]);
+  const now = Date.now();
+  const external = await googleMeetings(
+    studioRows,
+    new Set(meetingRows.map((m) => m.googleEventId).filter(Boolean)),
+    new Date(now - 45 * 86_400_000),
+    new Date(now + 120 * 86_400_000)
+  );
+  const allMeetings: CalendarMeeting[] = [...meetingRows, ...external].sort(
+    (a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime()
+  );
   return {
     studios: studioRows,
     messages,
-    meetings: meetingRows,
+    meetings: allMeetings,
     goals,
     gmail: connection
       ? { email: connection.email, connectedAt: connection.connectedAt, canSend: canSend(connection), canMeet: canMeet(connection) }
       : null,
     lastSync,
     hasAi: !!process.env.ANTHROPIC_API_KEY,
-    now: Date.now(),
+    now,
   };
 }
 
@@ -321,18 +331,27 @@ export async function getNotifications(): Promise<CrmNotification[]> {
     await requireAdmin();
     await ensureTable();
     const now = Date.now();
-    const [meetingRows, studioRows, messages] = await Promise.all([
+    const [ownMeetings, studioRows, messages] = await Promise.all([
       db.select().from(meetings).where(gte(meetings.startsAt, new Date(now - 2 * 3_600_000))),
       db.select().from(studios),
       db.select().from(studioMessages),
     ]);
+    const meetingRows: CalendarMeeting[] = [
+      ...ownMeetings,
+      ...(await googleMeetings(
+        studioRows,
+        new Set(ownMeetings.map((m) => m.googleEventId).filter(Boolean)),
+        new Date(now - 2 * 3_600_000),
+        new Date(now + 36 * 3_600_000)
+      )),
+    ];
     const names = new Map(studioRows.map((s) => [s.id, s.name]));
     const out: CrmNotification[] = [];
     for (const m of meetingRows) {
       const t = new Date(m.startsAt).getTime();
       if (t - now > 36 * 3_600_000) continue;
       out.push({
-        id: `m${m.id}`,
+        id: `m${m.googleEventId || m.id}`,
         kind: "meeting",
         title: m.title,
         detail: `${m.studioId ? names.get(m.studioId) ?? "" : ""}`,
