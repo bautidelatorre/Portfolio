@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { getProjects } from "@/lib/actions/projects";
 import { getSiteSettings } from "@/lib/actions/settings";
 import { placeholderProjects } from "@/lib/placeholder-data";
+import { BUNDLED_PROJECTS, SHOW_BUNDLED_PREVIEW } from "@/lib/behance-imports";
 import { DEFAULT_SITE_COPY } from "@/lib/db/schema";
 import { TopBar } from "@/components/site/mono/TopBar";
 import { ProjectCarousel } from "@/components/site/mono/ProjectCarousel";
@@ -19,6 +20,12 @@ export default async function Home() {
     getProjects(),
     getSiteSettings(),
   ]);
+  if (SHOW_BUNDLED_PREVIEW) {
+    const slugs = new Set(projects.map((p) => p.slug));
+    for (const p of BUNDLED_PROJECTS) {
+      if (!slugs.has(p.slug)) projects.push({ ...p, id: `bundled-${p.slug}` });
+    }
+  }
   const visibleProjects = projects.length > 0 ? projects : placeholderProjects;
   const copy = { ...DEFAULT_SITE_COPY, ...settings.siteCopy };
 

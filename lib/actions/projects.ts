@@ -111,3 +111,32 @@ export async function reorderProjects(orderedIds: number[]): Promise<{ error?: s
     return { error: (err as Error).message };
   }
 }
+
+export async function importBundledProjects(): Promise<{ added: number; error?: string }> {
+  try {
+    await requireAdmin();
+    const { BUNDLED_PROJECTS } = await import("@/lib/behance-imports");
+    const rows = await getProjectRows();
+    const existing = new Set(rows.map((r) => r.slug));
+    const pending = BUNDLED_PROJECTS.filter((p) => !existing.has(p.slug));
+    if (pending.length === 0) return { added: 0 };
+    const maxOrder = rows.reduce((m, r) => Math.max(m, r.sortOrder), -1);
+    await db.insert(projects).values(
+      pending.map((p, i) => ({
+        title: p.title,
+        slug: p.slug,
+        description: p.description,
+        tags: p.tags,
+        images: p.images,
+        externalUrl: p.externalUrl,
+        featured: false,
+        sortOrder: maxOrder + 1 + i,
+      }))
+    );
+    revalidatePath("/");
+    revalidatePath("/admin");
+    return { added: pending.length };
+  } catch (err) {
+    return { added: 0, error: (err as Error).message };
+  }
+}

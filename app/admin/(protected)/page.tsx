@@ -1,9 +1,13 @@
 import Link from "next/link";
 import { getProjectRows } from "@/lib/actions/projects";
 import { ProjectTable } from "@/components/admin/ProjectTable";
+import { ImportBundledProjects } from "@/components/admin/ImportBundledProjects";
+import { BUNDLED_PROJECTS, SHOW_BUNDLED_PREVIEW } from "@/lib/behance-imports";
 
 export default async function AdminDashboard() {
   const projects = await getProjectRows();
+  const slugs = new Set(projects.map((p) => p.slug));
+  const pendingTitles = BUNDLED_PROJECTS.filter((p) => !slugs.has(p.slug)).map((p) => p.title);
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -16,8 +20,9 @@ export default async function AdminDashboard() {
           Agregar proyecto
         </Link>
       </div>
+      <ImportBundledProjects pendingTitles={pendingTitles} disabled={SHOW_BUNDLED_PREVIEW} />
       <div className="mt-6">
-        <ProjectTable projects={projects} />
+        <ProjectTable key={projects.map((p) => p.id).join(",")} projects={projects} />
       </div>
     </div>
   );
