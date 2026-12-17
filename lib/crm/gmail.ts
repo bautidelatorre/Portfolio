@@ -15,7 +15,7 @@ export function gmailRedirectUri(origin: string) {
 
 export function gmailAuthUrl(origin: string, state: string) {
   const params = new URLSearchParams({
-    client_id: process.env.GOOGLE_CLIENT_ID ?? "",
+    client_id: process.env.GMAIL_CLIENT_ID || process.env.GOOGLE_CLIENT_ID || "",
     redirect_uri: gmailRedirectUri(origin),
     response_type: "code",
     scope: GMAIL_SCOPE,
@@ -33,8 +33,8 @@ async function tokenRequest(body: Record<string, string>) {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
-      client_id: process.env.GOOGLE_CLIENT_ID ?? "",
-      client_secret: process.env.GOOGLE_CLIENT_SECRET ?? "",
+      client_id: process.env.GMAIL_CLIENT_ID || process.env.GOOGLE_CLIENT_ID || "",
+      client_secret: process.env.GMAIL_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET || "",
       ...body,
     }),
   });
