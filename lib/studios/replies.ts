@@ -18,13 +18,24 @@ type StudioLike = { name: string; language: string };
 
 const WEB = "https://bautidelatorre.vercel.app";
 
+// Bauti's rule: every email with prices says they are approximate.
+export const PRICE_NOTE_ES = [
+  "Estos valores son un aproximado de lo que suelo cobrar: el precio final es relativo y depende del flujo de trabajo y de la sinergia que se dé en cada proyecto.",
+];
+export const PRICE_NOTE_EN = [
+  "These figures are an approximation of what I usually charge: the final price is relative and depends on the workflow and the synergy we build on each project.",
+];
+
 export function replyTemplate(
   id: Exclude<TemplateId, "first">,
   studio: StudioLike,
   rates: Rates
 ): string {
   const es = studio.language === "es";
-  const sign = es ? ["Saludos,", "Bautista de la Torre"] : ["Best regards,", "Bautista de la Torre"];
+  const sign =
+    id === "price"
+      ? [es ? "Saludos cordiales," : "Kind regards,", "Bautista de la Torre"]
+      : [es ? "Saludos," : "Best regards,", "Bautista de la Torre"];
   const hello = es ? `Hola equipo de ${studio.name},` : `Hi ${studio.name} team,`;
   const list = rates.packages.map(
     (p) => `– ${es ? p.name : p.nameEn}: ${money(rates, packagePrice(rates, p.hours))} (~${p.hours} h)`
@@ -37,7 +48,13 @@ export function replyTemplate(
           "Como referencia, estos son los trabajos más comunes:",
           ...list,
           "",
-          "Si me contás qué necesitan (cantidad de productos, imágenes y plazos) les paso un presupuesto cerrado.",
+          ...PRICE_NOTE_ES,
+          "",
+          "Si me contás qué necesitan (cantidad de productos, imágenes y plazos) les paso un presupuesto más preciso.",
+          "",
+          `Además, actualicé mi página web: si le quieren dar un vistazo, estaría muy agradecido. ${WEB}`,
+          "",
+          "Desde ya, muchas gracias y espero que podamos colaborar en el futuro.",
         ],
         meeting: [
           "¡Gracias! Me encantaría que lo hablemos en una llamada.",
@@ -71,7 +88,13 @@ export function replyTemplate(
           "For reference, these are the most common jobs:",
           ...list,
           "",
-          "If you tell me what you need (number of products, images and deadlines) I'll send you a fixed quote.",
+          ...PRICE_NOTE_EN,
+          "",
+          "If you tell me what you need (number of products, images and deadlines) I'll send you a more precise quote.",
+          "",
+          `I've also just updated my website, I'd be grateful if you took a look: ${WEB}`,
+          "",
+          "Thanks so much in advance, and I hope we get to collaborate in the future.",
         ],
         meeting: [
           "Thank you! I'd love to talk it through on a call.",

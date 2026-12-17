@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { money, packagePrice, type Rates } from "@/lib/crm/rates";
+import { PRICE_NOTE_EN, PRICE_NOTE_ES } from "@/lib/studios/replies";
 
 // Quick quote: pick packages and quantities (or loose hours) at the hourly rate.
 export function QuoteCalculator({
@@ -32,6 +33,8 @@ export function QuoteCalculator({
       es ? `Presupuesto estimado (${money(rates, rates.hourly)} la hora):` : `Estimated quote (${money(rates, rates.hourly)} per hour):`,
       ...rows,
       es ? `Total: ${money(rates, total)} (~${hours} h)` : `Total: ${money(rates, total)} (~${hours} h)`,
+      "",
+      ...(es ? PRICE_NOTE_ES : PRICE_NOTE_EN),
     ].join("\n");
   }
 
