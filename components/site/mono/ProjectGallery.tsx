@@ -4,6 +4,7 @@ import { isVideo, videoPoster } from "@/lib/media";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { Project } from "@/lib/types";
+import { AI_CMF_NOTE, aiCmfCaption } from "@/lib/ai-cmf-captions";
 
 export function ProjectGallery({ projects }: { projects: Project[] }) {
   const searchParams = useSearchParams();
@@ -124,6 +125,17 @@ function Gallery({ project, onClose }: { project: Project; onClose: () => void }
                         className="absolute inset-0 h-full w-full select-none object-contain"
                       />
                     )}
+                    {aiCmfCaption(im.url) && (
+                      <span
+                        className={`absolute bottom-1.5 left-1.5 max-w-[calc(100%-12px)] rounded-[2px] px-1.5 py-1 text-[9px] leading-tight normal-case sm:bottom-2 sm:left-2 sm:text-[11px] ${
+                          aiCmfCaption(im.url)!.startsWith("Reference")
+                            ? "bg-[#efefef] text-[#111]"
+                            : "bg-black/75 text-white"
+                        }`}
+                      >
+                        {aiCmfCaption(im.url)}
+                      </span>
+                    )}
                   </div>
                 ))}
               </div>
@@ -180,6 +192,9 @@ function Gallery({ project, onClose }: { project: Project; onClose: () => void }
           </div>
           <h2 className="mt-4 text-[20px] leading-[1.15] tracking-[-0.03em] sm:text-[24px]">{project.title}</h2>
           <p className="mt-3 hidden leading-relaxed text-white/55 normal-case md:block">{project.description}</p>
+          {project.slug === "ai-cmf-color-variations" && (
+            <p className="mt-3 hidden leading-relaxed text-white/80 normal-case md:block">{AI_CMF_NOTE}</p>
+          )}
           {project.externalUrl && (
             <a
               href={project.externalUrl}
