@@ -1,7 +1,7 @@
 // Reply templates for the situations that repeat the most. They fill in the
 // studio name and, for prices, the hourly rate and packages from Ajustes.
 import type { Rates } from "@/lib/crm/rates";
-import { money, packagePrice } from "@/lib/crm/rates";
+import { minHoursOf, money, priceRange } from "@/lib/crm/rates";
 
 export type TemplateId = "first" | "price" | "meeting" | "thinking" | "followup" | "rejected";
 
@@ -20,10 +20,10 @@ const WEB = "https://bautidelatorre.vercel.app";
 
 // Bauti's rule: every email with prices says they are approximate.
 export const PRICE_NOTE_ES = [
-  "Estos valores son un aproximado de lo que suelo cobrar: el precio final es relativo y depende del flujo de trabajo y de la sinergia que se dé en cada proyecto.",
+  "Son un aproximado de lo que suelo cobrar: el precio final es relativo y depende del flujo de trabajo y de la sinergia que se dé en cada proyecto.",
 ];
 export const PRICE_NOTE_EN = [
-  "These figures are an approximation of what I usually charge: the final price is relative and depends on the workflow and the synergy we build on each project.",
+  "They're an approximation of what I usually charge: the final price is relative and depends on the workflow and the synergy we build on each project.",
 ];
 
 export function replyTemplate(
@@ -37,15 +37,20 @@ export function replyTemplate(
       ? [es ? "Saludos cordiales," : "Kind regards,", "Bautista de la Torre"]
       : [es ? "Saludos," : "Best regards,", "Bautista de la Torre"];
   const hello = es ? `Hola equipo de ${studio.name},` : `Hi ${studio.name} team,`;
-  const list = rates.packages.map(
-    (p) => `– ${es ? p.name : p.nameEn}: ${money(rates, packagePrice(rates, p.hours))} (~${p.hours} h)`
-  );
+  const list = rates.packages.map((p) => {
+    const lo = minHoursOf(p);
+    const time =
+      lo === p.hours
+        ? es ? `alrededor de ${p.hours} h` : `around ${p.hours} h`
+        : es ? `entre ${lo} y ${p.hours} h` : `${lo} to ${p.hours} h`;
+    return `– ${es ? p.name : p.nameEn}: ${time} · ${priceRange(rates, lo, p.hours)}`;
+  });
   const lines: Record<typeof id, string[]> = es
     ? {
         price: [
           "¡Gracias por la respuesta! Trabajo por hora, a " + `${money(rates, rates.hourly)} la hora.`,
           "",
-          "Como referencia, estos son los trabajos más comunes:",
+          "Como referencia, estos son los tiempos estimados de los trabajos más comunes. Dependen de la complejidad del producto, de lo que haya que renderizar y de las especificaciones de cada cliente, así que no son exactos:",
           ...list,
           "",
           ...PRICE_NOTE_ES,
@@ -85,7 +90,7 @@ export function replyTemplate(
         price: [
           `Thanks for getting back to me! I work on an hourly basis, at ${money(rates, rates.hourly)} per hour.`,
           "",
-          "For reference, these are the most common jobs:",
+          "For reference, these are the estimated times for the most common jobs. They depend on the product's complexity, what needs to be rendered and each client's specifications, so they're not exact:",
           ...list,
           "",
           ...PRICE_NOTE_EN,

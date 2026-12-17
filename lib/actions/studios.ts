@@ -23,7 +23,7 @@ import { FOUND_EMAILS } from "@/lib/studios/contact-emails";
 import { REPLIED_STUDIOS } from "@/lib/studios/replied-studios";
 import { syncGmail, type SyncResult } from "@/lib/crm/sync";
 import { trackLinks } from "@/lib/crm/tracking";
-import { DEFAULT_RATES, type Rates } from "@/lib/crm/rates";
+import { DEFAULT_RATES, withRanges, type Rates } from "@/lib/crm/rates";
 import { createMeetEvent, deleteMeetEvent, googleMeetings, type CalendarMeeting } from "@/lib/crm/calendar";
 
 async function requireAdmin() {
@@ -521,7 +521,15 @@ export async function markRejected(id: number): Promise<Result> {
 
 export async function getRates(): Promise<Rates> {
   const stored = await kvGet<Partial<Rates>>("crm_rates");
-  return { ...DEFAULT_RATES, ...(stored ?? {}) };
+  return withRanges({ ...DEFAULT_RATES, ...(stored ?? {}) });
+}
+
+// Always stores minHours (equal to hours when there is no range), so the
+// one-time switch to ranges in withRanges never overrides an edited package.
+function hoursRange(p: Rates["packages"][number]) {
+  const hours = Math.max(0.5, Number(p.hours) || 1);
+  const lo = Number(p.minHours);
+  return { hours, minHours: lo > 0 && lo < hours ? lo : hours };
 }
 
 export async function saveRates(rates: Rates): Promise<Result> {
@@ -535,7 +543,7 @@ export async function saveRates(rates: Rates): Promise<Result> {
           id: p.id || `p${i}`,
           name: p.name.trim(),
           nameEn: p.nameEn.trim() || p.name.trim(),
-          hours: Math.max(0.5, Number(p.hours) || 1),
+          ...hoursRange(p),
         })),
     })
   );

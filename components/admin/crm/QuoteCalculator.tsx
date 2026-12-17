@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { money, packagePrice, type Rates } from "@/lib/crm/rates";
+import { hoursLabel, minHoursOf, money, priceRange, type Rates } from "@/lib/crm/rates";
 import { PRICE_NOTE_EN, PRICE_NOTE_ES } from "@/lib/studios/replies";
 
 // Quick quote: pick packages and quantities (or loose hours) at the hourly rate.
@@ -19,20 +19,22 @@ export function QuoteCalculator({
   const es = language === "es";
   const lines = rates.packages
     .filter((p) => (qty[p.id] ?? 0) > 0)
-    .map((p) => ({ p, n: qty[p.id]!, hours: p.hours * qty[p.id]! }));
+    .map((p) => ({ p, n: qty[p.id]!, lo: minHoursOf(p) * qty[p.id]!, hours: p.hours * qty[p.id]! }));
+  const lo = lines.reduce((a, l) => a + l.lo, 0) + extraHours;
   const hours = lines.reduce((a, l) => a + l.hours, 0) + extraHours;
-  const total = packagePrice(rates, hours);
+  const total = priceRange(rates, lo, hours);
+  const span = (a: number, b: number) => (a === b ? `${b} h` : `${a}–${b} h`);
 
   function text() {
     const rows = lines.map(
-      (l) => `– ${l.n} × ${es ? l.p.name : l.p.nameEn}: ${money(rates, packagePrice(rates, l.hours))}`
+      (l) => `– ${l.n} × ${es ? l.p.name : l.p.nameEn}: ${span(l.lo, l.hours)} · ${priceRange(rates, l.lo, l.hours)}`
     );
     if (extraHours > 0)
-      rows.push(`– ${es ? "Horas adicionales" : "Additional hours"} (${extraHours} h): ${money(rates, packagePrice(rates, extraHours))}`);
+      rows.push(`– ${es ? "Horas adicionales" : "Additional hours"} (${extraHours} h): ${priceRange(rates, extraHours, extraHours)}`);
     return [
       es ? `Presupuesto estimado (${money(rates, rates.hourly)} la hora):` : `Estimated quote (${money(rates, rates.hourly)} per hour):`,
       ...rows,
-      es ? `Total: ${money(rates, total)} (~${hours} h)` : `Total: ${money(rates, total)} (~${hours} h)`,
+      `Total: ${total} (${span(lo, hours)})`,
       "",
       ...(es ? PRICE_NOTE_ES : PRICE_NOTE_EN),
     ].join("\n");
@@ -55,7 +57,7 @@ export function QuoteCalculator({
             />
             <span className="flex-1">{p.name}</span>
             <span className="text-muted tabular-nums">
-              {p.hours} h · {money(rates, packagePrice(rates, p.hours))}
+              {hoursLabel(p)} · {priceRange(rates, minHoursOf(p), p.hours)}
             </span>
           </li>
         ))}
@@ -73,7 +75,7 @@ export function QuoteCalculator({
       </ul>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
         <span className="text-base font-semibold tabular-nums">
-          {money(rates, total)} <span className="text-sm font-normal text-muted">· {hours} h</span>
+          {total} <span className="text-sm font-normal text-muted">· {span(lo, hours)}</span>
         </span>
         {onInsert && hours > 0 && (
           <button

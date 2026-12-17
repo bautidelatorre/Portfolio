@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveRates } from "@/lib/actions/studios";
-import { money, packagePrice, type Rates } from "@/lib/crm/rates";
+import { minHoursOf, priceRange, type Rates } from "@/lib/crm/rates";
 
 const cell = "w-full rounded-md border border-border px-2 py-1";
 
@@ -19,7 +19,7 @@ export function RatesEditor({ rates }: { rates: Rates }) {
     <section className="rounded-2xl border border-border bg-white p-5 text-sm lg:col-span-2">
       <h3 className="text-base font-semibold">Tarifa y paquetes</h3>
       <p className="mt-1 text-muted">
-        Se usan en el cotizador, en la plantilla “Pide precio” y como tarifa por defecto de los clientes. Precio = horas × tarifa.
+        Se usan en el cotizador, en la plantilla “Pide precio” y como tarifa por defecto de los clientes. Precio = horas × tarifa. Poné horas mínimas y máximas para dar un rango según la complejidad.
       </p>
       <div className="mt-3 flex flex-wrap gap-3">
         <label className="block">
@@ -32,13 +32,14 @@ export function RatesEditor({ rates }: { rates: Rates }) {
         </label>
       </div>
       <div className="mt-4 overflow-x-auto">
-      <table className="w-full min-w-[520px] text-left">
+      <table className="w-full min-w-[600px] text-left">
         <thead className="text-xs text-muted">
           <tr>
             <th className="pb-1">Paquete (español)</th>
             <th className="pb-1">En inglés</th>
-            <th className="w-20 pb-1">Horas</th>
-            <th className="w-28 pb-1">Precio</th>
+            <th className="w-20 pb-1">Horas mín.</th>
+            <th className="w-20 pb-1">Horas máx.</th>
+            <th className="w-32 pb-1">Precio</th>
             <th />
           </tr>
         </thead>
@@ -47,8 +48,9 @@ export function RatesEditor({ rates }: { rates: Rates }) {
             <tr key={p.id}>
               <td className="py-1 pr-2"><input value={p.name} onChange={(e) => setPkg(i, { name: e.target.value })} className={cell} /></td>
               <td className="py-1 pr-2"><input value={p.nameEn} onChange={(e) => setPkg(i, { nameEn: e.target.value })} className={cell} /></td>
+              <td className="py-1 pr-2"><input type="number" min={0.5} step={0.5} value={minHoursOf(p)} onChange={(e) => setPkg(i, { minHours: Number(e.target.value) })} className={cell} /></td>
               <td className="py-1 pr-2"><input type="number" min={0.5} step={0.5} value={p.hours} onChange={(e) => setPkg(i, { hours: Number(e.target.value) })} className={cell} /></td>
-              <td className="py-1 tabular-nums">{money(r, packagePrice(r, p.hours))}</td>
+              <td className="py-1 tabular-nums">{priceRange(r, minHoursOf(p), p.hours)}</td>
               <td className="py-1 text-right">
                 <button type="button" onClick={() => setR({ ...r, packages: r.packages.filter((_, j) => j !== i) })} className="text-xs text-red-600 hover:underline">
                   Quitar
