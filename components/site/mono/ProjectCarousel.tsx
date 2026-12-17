@@ -493,7 +493,7 @@ export function ProjectCarousel({ projects }: { projects: Project[] }) {
         </ul>
 
         {/* Mobile caption: sits on a dark fade so it stays readable over any render */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[46%] bg-[linear-gradient(to_top,#000_0%,#000_30%,rgba(0,0,0,0.75)_60%,transparent)] md:hidden" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[46%] bg-[linear-gradient(to_top,#000_0%,#000_30%,rgba(0,0,0,0.75)_60%,transparent)] md:hidden" />
         <div className="absolute inset-x-0 bottom-14 z-10 px-4 md:hidden">
           <div className="flex items-center gap-[3px]" aria-hidden="true">
             {projects.map((p, i) => (
