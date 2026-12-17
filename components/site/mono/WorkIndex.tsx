@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Project } from "@/lib/types";
+import { MobileProjectGrid } from "./MobileProjectGrid";
 
 export function WorkIndex({ projects }: { projects: Project[] }) {
   return (
@@ -8,7 +9,8 @@ export function WorkIndex({ projects }: { projects: Project[] }) {
         <p>Index</p>
         <p>{String(projects.length).padStart(2, "0")} Projects</p>
       </div>
-      <ul className="border-t border-white/15">
+      <MobileProjectGrid projects={projects} />
+      <ul className="hidden border-t border-white/15 sm:block">
         {projects.map((project, i) => {
           const cover = project.images[0];
           return (

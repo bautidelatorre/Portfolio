@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { Project } from "@/lib/types";
 import { usePanel } from "./PanelContext";
+import { MobileProjectGrid, coverOf } from "./MobileProjectGrid";
 
 export type NicheView = {
   slug: string;
@@ -11,13 +12,13 @@ export type NicheView = {
   projects: Project[];
 };
 
-function cover(project: Project) {
-  return project.images[0]?.url;
-}
+const cover = coverOf;
 
 function ProjectList({ projects, hash }: { projects: Project[]; hash: string }) {
   return (
-    <ul className="border-t border-white/15">
+    <>
+    <MobileProjectGrid projects={projects} hash={hash} />
+    <ul className="hidden border-t border-white/15 sm:block">
       {projects.map((project, i) => (
         <li key={project.id} className="border-b border-white/15">
           <Link
@@ -44,6 +45,7 @@ function ProjectList({ projects, hash }: { projects: Project[]; hash: string }) 
         </li>
       ))}
     </ul>
+    </>
   );
 }
 
@@ -52,11 +54,11 @@ export function NicheIndex({ niches }: { niches: NicheView[] }) {
   const current = niches.find((n) => n.slug === sub);
 
   const chips = (
-    <div className="mb-10 flex flex-wrap gap-2">
+    <div className="-mx-4 mb-8 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:mb-10 sm:flex-wrap sm:overflow-visible sm:px-0">
       <button
         type="button"
         onClick={() => setPanel("niche")}
-        className={`rounded-[2px] border px-3 py-1.5 transition ${
+        className={`shrink-0 rounded-[2px] border px-3 py-1.5 whitespace-nowrap transition ${
           !current ? "border-white bg-white text-[#111]" : "border-white/20 text-white/60 hover:text-white"
         }`}
       >
@@ -67,7 +69,7 @@ export function NicheIndex({ niches }: { niches: NicheView[] }) {
           key={n.slug}
           type="button"
           onClick={() => setPanel("niche", n.slug)}
-          className={`rounded-[2px] border px-3 py-1.5 transition ${
+          className={`shrink-0 rounded-[2px] border px-3 py-1.5 whitespace-nowrap transition ${
             current?.slug === n.slug
               ? "border-white bg-white text-[#111]"
               : "border-white/20 text-white/60 hover:text-white"
@@ -131,7 +133,7 @@ export function NicheIndex({ niches }: { niches: NicheView[] }) {
                 ))}
               </div>
               <div className="mt-3 flex items-baseline justify-between">
-                <span className="text-white transition-transform duration-300 group-hover:translate-x-2">{n.label}</span>
+                <span className="text-[15px] text-white transition-transform duration-300 group-hover:translate-x-2 sm:text-[12px]">{n.label}</span>
                 <span className="text-white/50">{String(n.projects.length).padStart(2, "0")}</span>
               </div>
               {n.blurb && <p className="mt-1 text-white/50 normal-case">{n.blurb}</p>}

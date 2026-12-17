@@ -336,20 +336,23 @@ export function ProjectCarousel({ projects }: { projects: Project[] }) {
     };
   }, [projects, count, active]);
 
-  // Mouse drag steps through projects; a click on the center opens one.
-  const drag = useRef<{ y: number; acc: number; moved: boolean } | null>(null);
+  // Mouse drag steps through projects (touch swipes are handled on window).
+  // Only a short tap that barely moved opens the centered project, so a swipe
+  // on the phone never opens one by accident.
+  const drag = useRef<{ x0: number; y0: number; y: number; acc: number; moved: boolean; t: number } | null>(null);
   function onPointerDown(e: React.PointerEvent) {
     unlockAudio();
-    drag.current = { y: e.clientY, acc: 0, moved: false };
+    drag.current = { x0: e.clientX, y0: e.clientY, y: e.clientY, acc: 0, moved: false, t: Date.now() };
     if (e.pointerType === "mouse") (e.target as HTMLElement).setPointerCapture(e.pointerId);
   }
   function onPointerMove(e: React.PointerEvent) {
     const d = drag.current;
-    if (!d || e.pointerType !== "mouse") return;
+    if (!d) return;
+    if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > (e.pointerType === "mouse" ? 4 : 10)) d.moved = true;
+    if (e.pointerType !== "mouse") return;
     const dy = e.clientY - d.y;
     d.y = e.clientY;
     d.acc += dy;
-    if (Math.abs(d.acc) > 4) d.moved = true;
     if (Math.abs(d.acc) > 90) {
       target.current = Math.round(target.current) + (d.acc < 0 ? 1 : -1);
       d.acc = 0;
@@ -359,10 +362,15 @@ export function ProjectCarousel({ projects }: { projects: Project[] }) {
     const d = drag.current;
     drag.current = null;
     if (!d || d.moved) return;
+    if (e.pointerType !== "mouse" && Date.now() - d.t > 450) return; // long press, not a tap
+    if (Math.abs(target.current - pos) > 0.15) return; // still settling after a swipe
     const rect = (e.target as HTMLElement).getBoundingClientRect();
     const fromCenter = e.clientY - (rect.top + rect.height / 2);
     if (Math.abs(fromCenter) < rect.height * 0.22) openProject(current);
     else target.current = Math.round(target.current) + (fromCenter > 0 ? 1 : -1);
+  }
+  function onPointerCancel() {
+    drag.current = null;
   }
 
   const mod = (n: number) => ((n % count) + count) % count;
@@ -406,6 +414,7 @@ export function ProjectCarousel({ projects }: { projects: Project[] }) {
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
+            onPointerCancel={onPointerCancel}
             className="absolute inset-0 h-full w-full cursor-grab touch-none active:cursor-grabbing"
           />
         ) : (
@@ -485,9 +494,10 @@ export function ProjectCarousel({ projects }: { projects: Project[] }) {
 
         {/* Mobile caption */}
         <div className="pointer-events-none absolute bottom-16 left-0 z-10 flex w-full items-end justify-between px-4 md:hidden">
-          <div>
-            <p className="text-white">{projects[current]?.title}</p>
-            <p className="text-white/50">{projects[current]?.tags[0]}</p>
+          <div className="max-w-[75%]">
+            <p className="text-[18px] leading-tight tracking-[-0.02em] text-white">{projects[current]?.title}</p>
+            <p className="mt-1 text-white/50">{projects[current]?.tags[0]}</p>
+            <p className="mt-3 text-white/35">Tap to open · Swipe to browse</p>
           </div>
           <p className="text-white/50">
             {String(current + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}

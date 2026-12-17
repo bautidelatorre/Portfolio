@@ -91,7 +91,26 @@ export function TopBar({ role }: { role: string }) {
         </div>
       </div>
 
-      <nav className="flex flex-1 gap-5 mix-blend-difference">
+      {/* Phones: every section as a tab row, so it's always clear where you are */}
+      <nav className="-mx-4 flex w-[calc(100%+2rem)] gap-5 overflow-x-auto px-4 [scrollbar-width:none] mix-blend-difference sm:hidden">
+        {SECTIONS.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            onClick={() => {
+              setPanel(s.id);
+              setOpen(false);
+            }}
+            className={`shrink-0 border-b pb-1 uppercase transition ${
+              panel === s.id ? "border-white text-white" : "border-transparent text-white/50"
+            }`}
+          >
+            {s.label}
+          </button>
+        ))}
+      </nav>
+
+      <nav className="hidden flex-1 gap-5 mix-blend-difference sm:flex">
         {(["home", "niche"] as const).map((id) => {
           const label = SECTIONS.find((x) => x.id === id)!.label;
           const active = panel === id;
