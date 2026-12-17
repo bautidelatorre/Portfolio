@@ -91,11 +91,30 @@ export function TopBar({ role }: { role: string }) {
         </div>
       </div>
 
-      <div className="hidden flex-1 mix-blend-difference sm:block">
-        <p key={current} className="mono-fade-in text-white">
-          {current}
-        </p>
-      </div>
+      <nav className="flex flex-1 gap-5 mix-blend-difference">
+        {(["home", "niche"] as const).map((id) => {
+          const label = SECTIONS.find((x) => x.id === id)!.label;
+          const active = panel === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => {
+                setPanel(id);
+                setOpen(false);
+              }}
+              className={`uppercase transition ${active ? "text-white" : "text-white/50 hover:text-white"}`}
+            >
+              {label}
+            </button>
+          );
+        })}
+        {panel !== "home" && panel !== "niche" && (
+          <p key={current} className="mono-fade-in text-white">
+            {current}
+          </p>
+        )}
+      </nav>
       <div className="hidden w-1/4 mix-blend-difference sm:block">
         <p className="text-white/50">{LOCATION}</p>
       </div>
