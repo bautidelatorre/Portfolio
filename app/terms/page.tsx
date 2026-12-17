@@ -4,6 +4,7 @@ export const metadata: Metadata = { title: "Terms of Service — Bautista de la 
 
 export default function TermsPage() {
   return (
+    <div className="mono-site w-full flex-1">
     <main className="mx-auto max-w-2xl px-5 py-20 text-sm leading-relaxed normal-case">
       <h1 className="text-2xl font-semibold">Terms of Service</h1>
       <p className="mt-2 text-white/50">Last updated: December 17, 2026</p>
@@ -23,5 +24,6 @@ export default function TermsPage() {
         . See also the <a className="underline" href="/privacy">Privacy Policy</a>.
       </p>
     </main>
+    </div>
   );
 }

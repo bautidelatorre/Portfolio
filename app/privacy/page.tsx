@@ -4,6 +4,7 @@ export const metadata: Metadata = { title: "Privacy Policy — Bautista de la To
 
 export default function PrivacyPage() {
   return (
+    <div className="mono-site w-full flex-1">
     <main className="mx-auto max-w-2xl px-5 py-20 text-sm leading-relaxed normal-case">
       <h1 className="text-2xl font-semibold">Privacy Policy</h1>
       <p className="mt-2 text-white/50">Last updated: December 17, 2026</p>
@@ -60,5 +61,6 @@ export default function PrivacyPage() {
         </a>
       </p>
     </main>
+    </div>
   );
 }
