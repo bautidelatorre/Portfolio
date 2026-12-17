@@ -1,6 +1,11 @@
 "use server";
 
+import { randomUUID } from "crypto";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
+import { db } from "@/lib/db";
+import { studioMessages, studios } from "@/lib/db/schema";
+import { ensureCrmTables } from "@/lib/crm/setup";
 
 const CONTACT_TO = "bautidelatorre@gmail.com";
 
@@ -60,5 +65,51 @@ export async function sendBrief(_prev: BriefResult | null, formData: FormData): 
     console.error("sendBrief: Resend error", res.status, await res.text().catch(() => ""));
     return { ok: false, error: "Something went wrong sending your message. Please try again." };
   }
+  await saveLead(name, email.trim().toLowerCase(), services, message);
   return { ok: true };
+}
+
+// Every brief also lands in the CRM as a lead ("Respondió" + a message in the
+// inbox), so it shows up in the bell. Never breaks the form if the DB fails.
+async function saveLead(name: string, email: string, services: string[], message: string) {
+  try {
+    await ensureCrmTables();
+    const summary = `Escribió desde el formulario de la web${
+      services.length > 0 ? ` (${services.join(", ")})` : ""
+    }.`;
+    const now = new Date();
+    let [studio] = await db.select().from(studios).where(eq(studios.contact, email));
+    if (!studio) {
+      [studio] = await db
+        .insert(studios)
+        .values({
+          name: name.slice(0, 120),
+          contact: email,
+          status: "replied",
+          priority: 1,
+          interest: "high",
+          interestSummary: summary,
+          interestCheckedAt: now,
+          notes: "Lead de la web.",
+          lastContactAt: now,
+        })
+        .returning();
+    } else if (["pending", "sent", "no_reply"].includes(studio.status)) {
+      await db
+        .update(studios)
+        .set({ status: "replied", interestSummary: summary, lastContactAt: now, updatedAt: now })
+        .where(eq(studios.id, studio.id));
+    }
+    await db.insert(studioMessages).values({
+      id: `web-${randomUUID()}`,
+      studioId: studio.id,
+      direction: "in",
+      sentAt: now,
+      subject: "Formulario de la web",
+      snippet: message.slice(0, 500),
+      counterpart: email,
+    });
+  } catch (err) {
+    console.error("sendBrief: could not save the lead in the CRM", err);
+  }
 }

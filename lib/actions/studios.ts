@@ -20,6 +20,7 @@ import { getGoals, kvGet, kvSet, type CrmGoals } from "@/lib/crm/kv";
 import { canMeet, canSend, disconnectGmail, getGmailConnection, gmailSend } from "@/lib/crm/gmail";
 import { isEmail } from "@/lib/studios/templates";
 import { FOUND_EMAILS } from "@/lib/studios/contact-emails";
+import { REPLIED_STUDIOS } from "@/lib/studios/replied-studios";
 import { syncGmail, type SyncResult } from "@/lib/crm/sync";
 import { trackLinks } from "@/lib/crm/tracking";
 import { DEFAULT_RATES, type Rates } from "@/lib/crm/rates";
@@ -156,6 +157,7 @@ export async function getCrmData(): Promise<CrmData> {
   await requireAdmin();
   await ensureTable();
   await fillFoundEmails();
+  await addRepliedStudios();
   const [studioRows, messages, meetingRows, goals, connection, lastSync, clicks, rates] = await Promise.all([
     db.select().from(studios).orderBy(asc(studios.priority), asc(studios.name)),
     db.select().from(studioMessages),
@@ -436,7 +438,7 @@ export async function getNotifications(): Promise<CrmNotification[]> {
         out.push({
           id: `r${s.id}`,
           kind: "reply",
-          title: `${s.name} te escribió`,
+          title: last.id.startsWith("web-") ? `${s.name} te escribió desde la web` : `${s.name} te escribió`,
           detail: last.snippet.slice(0, 100),
           href: `/admin/studios?tab=estudios&studio=${s.id}#studio-${s.id}`,
           at: new Date(last.sentAt).toISOString(),
@@ -553,4 +555,37 @@ async function fillFoundEmails() {
       .set({ contact: email, notes, updatedAt: new Date() })
       .where(eq(studios.id, s.id));
   }
+}
+
+// Studios that answered before the CRM existed (see lib/studios/replied-studios).
+// Added once; a studio already loaded (same name or email) is left as it is.
+async function addRepliedStudios() {
+  if (await kvGet<boolean>("replied_studios_v1")) return;
+  const rows = await db.select().from(studios);
+  const names = new Set(rows.map((s) => s.name.trim().toLowerCase()));
+  const contacts = new Set(rows.map((s) => s.contact.trim().toLowerCase()));
+  const fresh = REPLIED_STUDIOS.filter(
+    (s) => !names.has(s.name.toLowerCase()) && !contacts.has(s.contact.toLowerCase())
+  );
+  if (fresh.length > 0) {
+    const now = new Date();
+    await db.insert(studios).values(
+      fresh.map((s) => ({
+        name: s.name,
+        location: s.location,
+        language: s.language,
+        priority: s.priority,
+        services: s.services,
+        whatTheyDo: s.whatTheyDo,
+        contact: s.contact,
+        status: "replied",
+        notes: s.notes,
+        interest: s.interest,
+        interestSummary: s.interestSummary,
+        interestCheckedAt: now,
+        lastContactAt: new Date(s.lastContactAt),
+      }))
+    );
+  }
+  await kvSet("replied_studios_v1", true);
 }

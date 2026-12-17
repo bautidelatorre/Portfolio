@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { clientJobs, clients, type ClientJobRow, type ClientRow } from "@/lib/db/schema";
 import { auth } from "@/lib/auth";
 import { ensureCrmTables } from "@/lib/crm/setup";
+import { DANI_CONTACT } from "@/lib/studios/replied-studios";
 
 type Result = { error?: string };
 
@@ -29,10 +30,16 @@ export async function getClients(): Promise<{ clients: ClientRow[]; jobs: Client
     // Start with the current client.
     await db.insert(clients).values({
       name: "Dani",
+      contact: DANI_CONTACT,
       hourlyRate: 25,
       notes: "Cliente actual: estudio del exterior. Completá contacto y trabajos en curso.",
     });
     rows = await db.select().from(clients).orderBy(asc(clients.createdAt));
+  }
+  const dani = rows.find((c) => c.name === "Dani" && !c.contact.trim());
+  if (dani) {
+    await db.update(clients).set({ contact: DANI_CONTACT }).where(eq(clients.id, dani.id));
+    dani.contact = DANI_CONTACT;
   }
   const jobs = await db.select().from(clientJobs).orderBy(asc(clientJobs.createdAt));
   return { clients: rows, jobs };

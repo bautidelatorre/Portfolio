@@ -133,7 +133,7 @@ export function guessStudioNiche(text: string) {
 }
 
 export function nicheUrl(slug: string) {
-  return `${SITE_URL}/#niche/${slug}`;
+  return `${SITE_URL}/niche/${slug}`;
 }
 
 // Adds "– Furniture Design projects: <link>" under the Web/Behance links of a

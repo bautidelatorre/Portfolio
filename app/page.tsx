@@ -1,8 +1,7 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
-import { getProjects } from "@/lib/actions/projects";
 import { getSiteSettings } from "@/lib/actions/settings";
-import { placeholderProjects } from "@/lib/placeholder-data";
-import { BUNDLED_PROJECTS, SHOW_BUNDLED_PREVIEW, isLegacyVersion } from "@/lib/behance-imports";
+import { getPublicProjects, publicNiches } from "@/lib/site-data";
 import { DEFAULT_SITE_COPY } from "@/lib/db/schema";
 import { TopBar } from "@/components/site/mono/TopBar";
 import { ProjectCarousel } from "@/components/site/mono/ProjectCarousel";
@@ -14,35 +13,34 @@ import { ProjectGallery } from "@/components/site/mono/ProjectGallery";
 import { roleFromHeadline } from "@/components/site/mono/constants";
 import { Panel, PanelProvider } from "@/components/site/mono/PanelContext";
 import { NicheIndex } from "@/components/site/mono/NicheIndex";
-import { getNicheConfig } from "@/lib/actions/niches";
-import { projectNiches, resolvedNiches } from "@/lib/niches";
+
+type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+// A shared "?project=<slug>" link gets that project's title and cover card.
+export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
+  const slug = (await searchParams).project;
+  if (typeof slug !== "string") return {};
+  const { projects } = await getPublicProjects();
+  const project = projects.find((p) => p.slug === slug);
+  if (!project) return {};
+  const title = `${project.title} — Bautista de la Torre`;
+  const description = project.description.slice(0, 200) || project.tags.join(" / ");
+  const image = `/api/og?project=${encodeURIComponent(project.slug)}`;
+  return {
+    title,
+    description,
+    openGraph: { title, description, images: [{ url: image, width: 1200, height: 630 }] },
+    twitter: { card: "summary_large_image", title, description, images: [image] },
+  };
+}
 
 export default async function Home() {
-  const [projects, settings, nicheConfig] = await Promise.all([
-    getProjects(),
+  const [{ projects: visibleProjects, nicheConfig }, settings] = await Promise.all([
+    getPublicProjects(),
     getSiteSettings(),
-    getNicheConfig(),
   ]);
-  if (SHOW_BUNDLED_PREVIEW) {
-    for (const p of BUNDLED_PROJECTS) {
-      const i = projects.findIndex((row) => row.slug === p.slug);
-      if (i === -1) projects.push({ ...p, id: `bundled-${p.slug}` });
-      else if (isLegacyVersion(p, projects[i].images)) {
-        projects[i] = { ...projects[i], images: p.images };
-      }
-    }
-  }
-  const visibleProjects = projects.length > 0 ? projects : placeholderProjects;
   const copy = { ...DEFAULT_SITE_COPY, ...settings.siteCopy };
-  const niches = resolvedNiches(nicheConfig)
-    .filter((n) => !n.hidden)
-    .map((n) => ({
-      slug: n.slug,
-      label: n.label,
-      blurb: n.blurb,
-      projects: visibleProjects.filter((p) => projectNiches(p, nicheConfig).includes(n.slug)),
-    }))
-    .filter((n) => n.projects.length > 0);
+  const niches = publicNiches(visibleProjects, nicheConfig);
 
   return (
     <PanelProvider>

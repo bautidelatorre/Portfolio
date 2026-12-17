@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { DM_Mono, Geist, Geist_Mono, Zalando_Sans } from "next/font/google";
 import { getSiteSettings } from "@/lib/actions/settings";
+import { SITE_URL } from "@/lib/niches";
 import { googleFontStylesheetUrl } from "@/lib/google-fonts";
 import { ThemeStyle } from "@/components/site/ThemeStyle";
 import "./globals.css";
@@ -27,9 +28,20 @@ const zalandoSans = Zalando_Sans({
   weight: ["500", "600"],
 });
 
+const DESCRIPTION = "Industrial designer in Córdoba, Argentina: 3D modeling, product rendering, CGI and furniture design.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Bautista de la Torre — Industrial Designer",
-  description: "Bautista's design portfolio.",
+  description: DESCRIPTION,
+  openGraph: {
+    type: "website",
+    siteName: "Bautista de la Torre",
+    title: "Bautista de la Torre — Industrial Designer",
+    description: DESCRIPTION,
+    images: [{ url: "/api/og", width: 1200, height: 630 }],
+  },
+  twitter: { card: "summary_large_image", images: ["/api/og"] },
 };
 
 export default async function RootLayout({
