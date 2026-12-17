@@ -4,10 +4,15 @@
 
 import { kvDelete, kvGet, kvSet } from "./kv";
 
-export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
+export const GMAIL_READ_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
+export const GMAIL_SEND_SCOPE = "https://www.googleapis.com/auth/gmail.send";
 const TOKEN_KEY = "gmail_connection";
 
-type GmailConnection = { refreshToken: string; email: string; connectedAt: string };
+type GmailConnection = { refreshToken: string; email: string; connectedAt: string; scope?: string };
+
+export function canSend(connection: { scope?: string } | null) {
+  return !!connection?.scope?.includes(GMAIL_SEND_SCOPE);
+}
 
 export function gmailRedirectUri(origin: string) {
   return `${origin}/api/gmail/callback`;
@@ -18,7 +23,7 @@ export function gmailAuthUrl(origin: string, state: string) {
     client_id: process.env.GMAIL_CLIENT_ID || process.env.GOOGLE_CLIENT_ID || "",
     redirect_uri: gmailRedirectUri(origin),
     response_type: "code",
-    scope: GMAIL_SCOPE,
+    scope: `${GMAIL_READ_SCOPE} ${GMAIL_SEND_SCOPE}`,
     access_type: "offline",
     prompt: "consent",
     include_granted_scopes: "true",
@@ -41,6 +46,7 @@ async function tokenRequest(body: Record<string, string>) {
   const data = (await res.json()) as {
     access_token?: string;
     refresh_token?: string;
+    scope?: string;
     error?: string;
     error_description?: string;
   };
@@ -67,6 +73,7 @@ export async function connectGmail(code: string, origin: string) {
     refreshToken: tokens.refresh_token,
     email: profile.emailAddress.toLowerCase(),
     connectedAt: new Date().toISOString(),
+    scope: tokens.scope,
   };
   await kvSet(TOKEN_KEY, connection);
   return connection;
@@ -153,4 +160,44 @@ export function stripQuoted(text: string) {
 
 export function addresses(value: string) {
   return (value.match(/[^\s<>,;"']+@[^\s<>,;"']+/g) ?? []).map((a) => a.toLowerCase());
+}
+
+function encodeHeader(value: string) {
+  return /^[\x20-\x7e]*$/.test(value)
+    ? value
+    : `=?UTF-8?B?${Buffer.from(value, "utf8").toString("base64")}?=`;
+}
+
+// Sends a plain-text email from the connected Gmail account.
+export async function gmailSend(
+  connection: GmailConnection,
+  to: string,
+  subject: string,
+  body: string
+) {
+  if (!canSend(connection)) {
+    throw new Error("Falta el permiso de envío: reconectá Gmail en Ajustes.");
+  }
+  const token = await gmailAccessToken(connection);
+  const raw = [
+    `From: ${connection.email}`,
+    `To: ${to}`,
+    `Subject: ${encodeHeader(subject)}`,
+    "MIME-Version: 1.0",
+    'Content-Type: text/plain; charset="UTF-8"',
+    "Content-Transfer-Encoding: base64",
+    "",
+    Buffer.from(body, "utf8").toString("base64").replace(/(.{76})/g, "$1\r\n"),
+  ].join("\r\n");
+  const res = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ raw: Buffer.from(raw, "utf8").toString("base64url") }),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    if (res.status === 403) throw new Error("Gmail no dio permiso de envío: reconectá Gmail en Ajustes.");
+    throw new Error(`Gmail ${res.status}: ${text.slice(0, 200)}`);
+  }
+  return (await res.json()) as { id: string; threadId: string };
 }

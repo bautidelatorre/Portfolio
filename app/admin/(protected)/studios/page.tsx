@@ -86,7 +86,11 @@ export default async function StudiosPage({
         {tab === "panel" && <Dashboard missions={missions} score={score} />}
         {tab === "pipeline" && <Pipeline states={states} />}
         {tab === "bandeja" && <Inbox messages={data.messages} studios={data.studios} />}
-        {tab === "estudios" && <StudiosManager studios={data.studios} openId={openId} />}
+        {tab === "estudios" && <StudiosManager
+            studios={data.studios}
+            openId={openId}
+            sendMode={!data.gmail ? "none" : data.gmail.canSend ? "ready" : "reconnect"}
+          />}
         {tab === "ajustes" && (
           <Settings
             gmail={data.gmail}

@@ -14,7 +14,7 @@ export function Settings({
   notice,
   callbackUrl,
 }: {
-  gmail: { email: string; connectedAt: string } | null;
+  gmail: { email: string; connectedAt: string; canSend: boolean } | null;
   goals: CrmGoals;
   hasAi: boolean;
   notice: string | null;
@@ -36,9 +36,20 @@ export function Settings({
         {gmail ? (
           <>
             <p className="mt-2">
-              Conectado como <strong>{gmail.email}</strong> (solo lectura). El panel lee los mails que mandás y
-              recibís de cada estudio y se actualiza solo cada minuto mientras está abierto.
+              Conectado como <strong>{gmail.email}</strong>. El panel lee los mails que mandás y recibís de cada
+              estudio y se actualiza solo cada minuto mientras está abierto.
+              {gmail.canSend
+                ? " También podés enviar los mails desde la ficha de cada estudio."
+                : ""}
             </p>
+            {!gmail.canSend && (
+              <div className="mt-3 rounded-lg bg-yellow-50 p-3 text-yellow-900">
+                Para enviar mails desde la app falta el permiso de envío.{" "}
+                <a href="/api/gmail/connect" className="font-medium underline">
+                  Reconectar Gmail
+                </a>
+              </div>
+            )}
             <button
               type="button"
               disabled={isPending}
@@ -58,7 +69,7 @@ export function Settings({
           <>
             <p className="mt-2">
               Conectá tu Gmail para que el CRM detecte solo los mails que mandás, las respuestas de los estudios y el
-              interés que muestran. Es de solo lectura: no puede mandar ni borrar nada.
+              interés que muestran, y enviar los mails desde la ficha de cada estudio. No puede borrar nada.
             </p>
             <a
               href="/api/gmail/connect"
@@ -81,7 +92,8 @@ export function Settings({
                   <code className="break-all rounded bg-black/5 px-1">{callbackUrl}</code>
                 </li>
                 <li>
-                  En la pantalla de consentimiento OAuth, agregá el permiso <code>gmail.readonly</code>. Si la app
+                  En la pantalla de consentimiento OAuth, agregá los permisos <code>gmail.readonly</code> y{" "}
+                  <code>gmail.send</code>. Si la app
                   está en modo “Prueba”, pasala a “En producción” (si no, Google corta la conexión cada 7 días).
                   Al conectar te va a avisar que la app no está verificada: tocá “Avanzado” y seguí.
                 </li>

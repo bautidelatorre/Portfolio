@@ -8,7 +8,8 @@ import { auth } from "@/lib/auth";
 import { STUDIO_SEED } from "@/lib/studios/seed";
 import { ensureCrmTables as ensureTable } from "@/lib/crm/setup";
 import { getGoals, kvGet, kvSet, type CrmGoals } from "@/lib/crm/kv";
-import { disconnectGmail, getGmailConnection } from "@/lib/crm/gmail";
+import { canSend, disconnectGmail, getGmailConnection, gmailSend } from "@/lib/crm/gmail";
+import { isEmail } from "@/lib/studios/templates";
 import { syncGmail, type SyncResult } from "@/lib/crm/sync";
 
 async function requireAdmin() {
@@ -118,7 +119,7 @@ export type CrmData = {
   studios: StudioRow[];
   messages: StudioMessageRow[];
   goals: CrmGoals;
-  gmail: { email: string; connectedAt: string } | null;
+  gmail: { email: string; connectedAt: string; canSend: boolean } | null;
   lastSync: string | null;
   hasAi: boolean;
   now: number;
@@ -138,7 +139,9 @@ export async function getCrmData(): Promise<CrmData> {
     studios: studioRows,
     messages,
     goals,
-    gmail: connection ? { email: connection.email, connectedAt: connection.connectedAt } : null,
+    gmail: connection
+      ? { email: connection.email, connectedAt: connection.connectedAt, canSend: canSend(connection) }
+      : null,
     lastSync,
     hasAi: !!process.env.ANTHROPIC_API_KEY,
     now: Date.now(),
@@ -183,5 +186,44 @@ export async function seedStudios(): Promise<Result> {
     const names = new Set(existing.map((s) => s.name.toLowerCase()));
     const missing = STUDIO_SEED.filter((s) => !names.has(s.name.toLowerCase()));
     if (missing.length > 0) await db.insert(studios).values(missing);
+  });
+}
+
+export async function sendStudioEmail(
+  id: number,
+  subject: string,
+  body: string
+): Promise<Result> {
+  return run(async () => {
+    const [studio] = await db.select().from(studios).where(eq(studios.id, id));
+    if (!studio) throw new Error("No encontré el estudio.");
+    const to = studio.contact.trim();
+    if (!isEmail(to)) throw new Error("Este estudio no tiene un mail cargado en Contacto.");
+    if (!subject.trim() || !body.trim()) throw new Error("Falta el asunto o el mensaje.");
+    const connection = await getGmailConnection();
+    if (!connection) throw new Error("Primero conectá Gmail en Ajustes.");
+    const sent = await gmailSend(connection, to, subject.trim(), body);
+    const now = new Date();
+    await db
+      .insert(studioMessages)
+      .values({
+        id: sent.id,
+        studioId: id,
+        direction: "out",
+        sentAt: now,
+        subject: subject.trim().slice(0, 300),
+        snippet: body.slice(0, 200),
+        threadId: sent.threadId,
+        counterpart: to.toLowerCase(),
+      })
+      .onConflictDoNothing();
+    await db
+      .update(studios)
+      .set({
+        status: ["pending", "no_reply"].includes(studio.status) ? "sent" : studio.status,
+        lastContactAt: now,
+        updatedAt: now,
+      })
+      .where(eq(studios.id, id));
   });
 }

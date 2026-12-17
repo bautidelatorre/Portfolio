@@ -7,6 +7,7 @@ import {
   createStudio,
   deleteStudio,
   seedStudios,
+  sendStudioEmail,
   setStudioInterest,
   setStudioStatus,
   updateStudio,
@@ -62,7 +63,15 @@ const STATUS_STYLES: Record<StudioStatus, string> = {
 
 const field = "mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm";
 
-export function StudiosManager({ studios, openId }: { studios: StudioRow[]; openId?: number }) {
+export function StudiosManager({
+  studios,
+  openId,
+  sendMode = "none",
+}: {
+  studios: StudioRow[];
+  openId?: number;
+  sendMode?: "none" | "reconnect" | "ready";
+}) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -147,6 +156,10 @@ export function StudiosManager({ studios, openId }: { studios: StudioRow[]; open
             key={`${studio.id}-${new Date(studio.updatedAt).getTime()}`}
             studio={studio}
             startOpen={studio.id === openId}
+            sendMode={sendMode}
+            onSend={(subject, body, done) =>
+              act(() => sendStudioEmail(studio.id, subject, body), done)
+            }
             disabled={isPending}
             onInterest={(interest) => act(() => setStudioInterest(studio.id, interest))}
             onStatus={(status) => act(() => setStudioStatus(studio.id, status))}
@@ -164,6 +177,8 @@ export function StudiosManager({ studios, openId }: { studios: StudioRow[]; open
 function StudioCard({
   studio,
   startOpen,
+  sendMode,
+  onSend,
   disabled,
   onInterest,
   onStatus,
@@ -172,6 +187,8 @@ function StudioCard({
 }: {
   studio: StudioRow;
   startOpen: boolean;
+  sendMode: "none" | "reconnect" | "ready";
+  onSend: (subject: string, body: string, done: () => void) => void;
   disabled: boolean;
   onInterest: (interest: string) => void;
   onStatus: (status: string) => void;
@@ -183,6 +200,7 @@ function StudioCard({
   const [subject, setSubject] = useState(generated.subject);
   const [body, setBody] = useState(generated.body);
   const [copied, setCopied] = useState(false);
+  const [sentOk, setSentOk] = useState(false);
 
   const status = (STATUSES.includes(studio.status as StudioStatus)
     ? studio.status
@@ -323,13 +341,42 @@ function StudioCard({
             Podés retocarlo antes de enviarlo. Recordá adjuntar el PDF de portfolio a los de
             mobiliario.
           </p>
+          {sentOk && (
+            <p className="rounded-lg bg-emerald-50 p-2 text-emerald-700">Mail enviado desde tu Gmail ✓</p>
+          )}
+          {email && sendMode === "reconnect" && (
+            <p className="text-xs text-muted">
+              Para enviar desde acá, reconectá Gmail en{" "}
+              <a href="/admin/studios?tab=ajustes" className="underline">
+                Ajustes
+              </a>{" "}
+              (hace falta el permiso de envío).
+            </p>
+          )}
           <div className="flex flex-wrap gap-2 pt-1">
+            {email && sendMode === "ready" && (
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => {
+                  if (!confirm(`¿Enviar este mail a ${email}?`)) return;
+                  onSend(subject, body, () => setSentOk(true));
+                }}
+                className="rounded-full bg-emerald-600 px-4 py-1.5 font-medium text-white transition hover:opacity-90 disabled:opacity-50"
+              >
+                {disabled ? "Enviando…" : "Enviar desde la app"}
+              </button>
+            )}
             {email && (
               <a
                 href={gmailComposeHref(email, subject, body)}
                 target="_blank"
                 rel="noreferrer"
-                className="rounded-full bg-foreground px-4 py-1.5 font-medium text-background transition hover:opacity-85"
+                className={
+                  sendMode === "ready"
+                    ? "rounded-full border border-border px-4 py-1.5 transition hover:bg-black/5"
+                    : "rounded-full bg-foreground px-4 py-1.5 font-medium text-background transition hover:opacity-85"
+                }
               >
                 Abrir en Gmail
               </a>
