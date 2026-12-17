@@ -16,7 +16,7 @@ import { getClients } from "@/lib/actions/clients";
 // icon: SVG path (24x24 grid, stroked) for the phone menu.
 const TABS = [
   { id: "panel", label: "Panel", hint: "Tu día", icon: "M4 13h6V4H4zM14 20h6v-9h-6zM14 4v3h6V4zM4 20h6v-3H4z" },
-  { id: "bandeja", label: "Bandeja", hint: "Mails", icon: "M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5" },
+  { id: "bandeja", label: "Bandeja", hint: "Quién responde", icon: "M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5" },
   { id: "seguimiento", label: "Seguimiento", hint: "Recontactar", icon: "M20 12a8 8 0 1 1-3-6.3M20 4v5h-5" },
   { id: "calendario", label: "Calendario", hint: "Reuniones", icon: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5" },
   { id: "estudios", label: "Estudios", hint: "Contactos", icon: "M4 20V8l8-4 8 4v12M9 20v-6h6v6" },

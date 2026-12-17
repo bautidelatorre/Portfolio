@@ -1,4 +1,5 @@
 import type { StudioMessageRow, StudioRow } from "@/lib/db/schema";
+import { Conversations } from "./Conversations";
 import { InterestBadge, StudioLink } from "./ui";
 
 export function Inbox({ messages, studios }: { messages: StudioMessageRow[]; studios: StudioRow[] }) {
@@ -14,6 +15,9 @@ export function Inbox({ messages, studios }: { messages: StudioMessageRow[]; stu
     );
   }
   return (
+    <div className="space-y-6">
+    <Conversations messages={messages} studios={studios} />
+    <h3 className="text-sm font-semibold text-muted">Todos los mails</h3>
     <ul className="divide-y divide-border rounded-2xl border border-border bg-white">
       {recent.map((m) => {
         const studio = byId.get(m.studioId);
@@ -66,5 +70,6 @@ export function Inbox({ messages, studios }: { messages: StudioMessageRow[]; stu
         );
       })}
     </ul>
+    </div>
   );
 }
