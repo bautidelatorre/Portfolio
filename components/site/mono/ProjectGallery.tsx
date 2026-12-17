@@ -20,6 +20,10 @@ export function ProjectGallery({ projects }: { projects: Project[] }) {
   );
 }
 
+// Projects shown as "pages" of 4 (2×2) instead of one big image per screen:
+// their images are small AI outputs that look soft at full size.
+const GRID_PROJECTS = new Set(["ai-cmf-color-variations"]);
+
 // One continuous column of the project's images, scrolled natively by the
 // browser (the smoothest option on every device), with the info to the side.
 function Gallery({ project, onClose }: { project: Project; onClose: () => void }) {
@@ -30,6 +34,14 @@ function Gallery({ project, onClose }: { project: Project; onClose: () => void }
   const images = project.images.filter(
     (im) => im.url && !im.alt.startsWith("Cover (carousel only)")
   );
+  const grid = GRID_PROJECTS.has(project.slug);
+  // Grid projects: the videos open the project on a page of their own, then
+  // the images in pages of 4.
+  const videos = grid ? images.filter((im) => isVideo(im.url)) : [];
+  const stills = grid ? images.filter((im) => !isVideo(im.url)) : [];
+  const pages: (typeof images)[] = videos.length > 0 ? [videos] : [];
+  for (let i = 0; i < stills.length; i += 4) pages.push(stills.slice(i, i + 4));
+  const total = grid ? pages.length : images.length;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -70,6 +82,54 @@ function Gallery({ project, onClose }: { project: Project; onClose: () => void }
         tabIndex={-1}
         className="h-full overflow-y-auto overscroll-contain outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
+        {grid ? (
+          <div className="mx-auto flex flex-col gap-[6vh] py-[22vh] md:py-[8vh]">
+            {pages.map((page, pi) => (
+              <div
+                key={pi}
+                data-index={pi}
+                className={`mx-auto grid w-[92vw] grid-cols-2 gap-[6px] ${
+                  page.every((im) => isVideo(im.url))
+                    ? "md:w-[min(calc(84vh*9/16*2+6px),60vw)]"
+                    : "md:w-[min(calc(84vh*1.5/2+6px),60vw)]"
+                }`}
+              >
+                {page.map((im, i) => (
+                  <div
+                    key={i}
+                    className={`relative overflow-hidden rounded-[2px] bg-white/[0.04] ${
+                      isVideo(im.url) ? "aspect-[9/16]" : "aspect-[3/4]"
+                    }`}
+                  >
+                    {isVideo(im.url) ? (
+                      <video
+                        src={im.url}
+                        poster={videoPoster(im.url)}
+                        aria-label={im.alt}
+                        autoPlay
+                        muted
+                        loop
+                        playsInline
+                        preload="metadata"
+                        className="absolute inset-0 h-full w-full object-contain"
+                      />
+                    ) : (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={im.url}
+                        alt={im.alt}
+                        loading={pi < 1 ? "eager" : "lazy"}
+                        decoding="async"
+                        draggable={false}
+                        className="absolute inset-0 h-full w-full select-none object-contain"
+                      />
+                    )}
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        ) : (
         <div className="mx-auto flex w-[86vw] flex-col py-[30vh] md:w-[min(40vw,760px)]">
           {images.map((im, i) => (
             <div key={i} data-index={i} className="relative">
@@ -101,6 +161,7 @@ function Gallery({ project, onClose }: { project: Project; onClose: () => void }
           ))}
           {images.length === 0 && <p className="py-20 text-center text-white/50">No images yet</p>}
         </div>
+        )}
       </div>
 
       {/* Soft fade at top and bottom so images glide in and out */}
@@ -140,7 +201,7 @@ function Gallery({ project, onClose }: { project: Project; onClose: () => void }
         Close <span aria-hidden="true">×</span>
       </button>
       <p className="pointer-events-none absolute right-5 bottom-16 z-10 text-white/50 md:top-1/2 md:bottom-auto md:-translate-y-1/2">
-        {String(index + 1).padStart(2, "0")} / {String(Math.max(images.length, 1)).padStart(2, "0")}
+        {String(index + 1).padStart(2, "0")} / {String(Math.max(total, 1)).padStart(2, "0")}
       </p>
     </div>
   );
