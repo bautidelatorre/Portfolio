@@ -13,15 +13,16 @@ import { FollowUp } from "@/components/admin/crm/FollowUp";
 import { Clients } from "@/components/admin/crm/Clients";
 import { getClients } from "@/lib/actions/clients";
 
+// icon: SVG path (24x24 grid, stroked) for the phone menu.
 const TABS = [
-  { id: "panel", label: "Panel" },
-  { id: "pipeline", label: "Pipeline" },
-  { id: "bandeja", label: "Bandeja" },
-  { id: "seguimiento", label: "Seguimiento" },
-  { id: "calendario", label: "Calendario" },
-  { id: "clientes", label: "Clientes" },
-  { id: "estudios", label: "Estudios" },
-  { id: "ajustes", label: "Ajustes" },
+  { id: "panel", label: "Panel", hint: "Tu día", icon: "M4 13h6V4H4zM14 20h6v-9h-6zM14 4v3h6V4zM4 20h6v-3H4z" },
+  { id: "bandeja", label: "Bandeja", hint: "Mails", icon: "M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5" },
+  { id: "seguimiento", label: "Seguimiento", hint: "Recontactar", icon: "M20 12a8 8 0 1 1-3-6.3M20 4v5h-5" },
+  { id: "calendario", label: "Calendario", hint: "Reuniones", icon: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5" },
+  { id: "estudios", label: "Estudios", hint: "Contactos", icon: "M4 20V8l8-4 8 4v12M9 20v-6h6v6" },
+  { id: "pipeline", label: "Pipeline", hint: "Etapas", icon: "M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v5h-4z" },
+  { id: "clientes", label: "Clientes", hint: "Trabajos", icon: "M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M4 21c0-4 4-6 8-6s8 2 8 6" },
+  { id: "ajustes", label: "Ajustes", hint: "Gmail y metas", icon: "M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6M19 12l2-1-2-4-2 1-2-1.5V4h-4v2.5L9 8 7 7 5 11l2 1v1l-2 1 2 4 2-1 2 1.5V20h4v-2.5l2-1.5 2 1 2-4-2-1z" },
 ] as const;
 
 export default async function StudiosPage({
@@ -64,7 +65,7 @@ export default async function StudiosPage({
     <div className="mx-auto max-w-6xl">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">CRM de estudios</h1>
+          <h1 className="text-xl font-semibold sm:text-2xl">CRM de estudios</h1>
           <p className="mt-1 text-sm text-muted">
             {new Date(now).toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" })}
           </p>
@@ -82,7 +83,31 @@ export default async function StudiosPage({
         </Link>
       )}
 
-      <nav className="mt-5 flex gap-1 overflow-x-auto border-b border-border text-sm">
+      {/* Phones: every section at a glance, as a grid of tiles */}
+      <nav className="mt-4 grid grid-cols-4 gap-2 sm:hidden">
+        {TABS.map((t) => (
+          <Link
+            key={t.id}
+            href={`/admin/studios?tab=${t.id}`}
+            className={`relative flex flex-col items-center gap-1 rounded-xl border px-1 py-2.5 text-center ${
+              tab === t.id ? "border-foreground bg-foreground text-background" : "border-border bg-white"
+            }`}
+          >
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d={t.icon} />
+            </svg>
+            <span className="text-[11px] leading-tight font-medium">{t.label}</span>
+            {badges[t.id] ? (
+              <span className="absolute -top-1.5 -right-1 rounded-full bg-red-600 px-1.5 text-[10px] leading-4 text-white">{badges[t.id]}</span>
+            ) : null}
+          </Link>
+        ))}
+      </nav>
+      <p className="mt-3 text-xs text-muted sm:hidden">
+        {TABS.find((t) => t.id === tab)?.label} · {TABS.find((t) => t.id === tab)?.hint}
+      </p>
+
+      <nav className="mt-5 hidden gap-1 overflow-x-auto border-b border-border text-sm sm:flex">
         {TABS.map((t) => (
           <Link
             key={t.id}
@@ -99,7 +124,7 @@ export default async function StudiosPage({
         ))}
       </nav>
 
-      <div className="mt-6">
+      <div className="mt-4 sm:mt-6">
         {tab === "panel" && <Dashboard missions={missions} score={score} />}
         {tab === "calendario" && (
           <Calendar

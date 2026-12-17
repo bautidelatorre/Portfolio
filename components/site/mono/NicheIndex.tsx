@@ -83,7 +83,7 @@ export function NicheIndex({ niches }: { niches: NicheView[] }) {
 
   if (current) {
     return (
-      <section className="px-4 pt-44 pb-32 sm:px-5">
+      <section className="px-4 pt-28 sm:pt-44 pb-32 sm:px-5">
         {chips}
         <div className="mb-10 grid gap-4 md:grid-cols-[340px_1fr] md:gap-[25px]">
           <p className="text-white/50">Niche</p>
@@ -109,7 +109,7 @@ export function NicheIndex({ niches }: { niches: NicheView[] }) {
   }
 
   return (
-    <section className="px-4 pt-44 pb-32 sm:px-5">
+    <section className="px-4 pt-28 sm:pt-44 pb-32 sm:px-5">
       <div className="mb-6 flex justify-between text-white/50">
         <p>Niche</p>
         <p>{String(niches.length).padStart(2, "0")} Niches</p>

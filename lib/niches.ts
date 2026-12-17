@@ -18,6 +18,16 @@ export const SITE_URL = "https://bautidelatorre.vercel.app";
 // in one niche unless Bauti adds more from /admin/niches.
 export const NICHES: Niche[] = [
   {
+    slug: "ai-cmf",
+    label: "AI CMF",
+    labelEs: "CMF con IA",
+    blurb: "Color, material and finish variations explored with AI on top of real product renders: many options in minutes, consistent across every shot.",
+    keywords: [
+      "cmf", "ai cmf", "color material finish", "colour material finish", "color, material", "inteligencia artificial",
+      "generative", "generativa",
+    ],
+  },
+  {
     slug: "automotive-cgi",
     label: "Automotive & CGI",
     labelEs: "CGI y automotriz",

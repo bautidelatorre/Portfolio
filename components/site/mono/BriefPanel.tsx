@@ -28,7 +28,7 @@ export function BriefPanel() {
     "col-span-2 w-full bg-transparent text-white uppercase outline-none placeholder:text-white/35 sm:col-span-1";
 
   return (
-    <section id="contact" className="brief-bg relative min-h-[100dvh] px-4 pt-44 pb-24 sm:px-5 lg:pt-[150px]">
+    <section id="contact" className="brief-bg relative min-h-[100dvh] px-4 pt-28 sm:pt-44 pb-24 sm:px-5 lg:pt-[150px]">
       <div className="flex flex-col gap-10 lg:flex-row lg:gap-[25px]">
         <aside className="flex flex-col gap-6 lg:w-[340px] lg:shrink-0">
           <Info label="Direct">

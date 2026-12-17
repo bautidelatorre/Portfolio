@@ -4,7 +4,7 @@ import { MobileProjectGrid } from "./MobileProjectGrid";
 
 export function WorkIndex({ projects }: { projects: Project[] }) {
   return (
-    <section id="work" className="px-4 pt-44 pb-32 sm:px-5">
+    <section id="work" className="px-4 pt-28 sm:pt-44 pb-32 sm:px-5">
       <div className="mb-6 flex justify-between text-white/50">
         <p>Index</p>
         <p>{String(projects.length).padStart(2, "0")} Projects</p>

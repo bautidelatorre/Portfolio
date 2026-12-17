@@ -4,7 +4,7 @@ import { FULL_NAME } from "./constants";
 
 export function AboutMono({ copy }: { copy: SiteCopy }) {
   return (
-    <section id="about" className="grid gap-10 px-4 pt-44 pb-32 sm:px-5 md:grid-cols-[340px_1fr] md:gap-[25px]">
+    <section id="about" className="grid gap-10 px-4 pt-28 sm:pt-44 pb-32 sm:px-5 md:grid-cols-[340px_1fr] md:gap-[25px]">
       <div>
         <p className="mb-4 text-white/50">About</p>
         <Image

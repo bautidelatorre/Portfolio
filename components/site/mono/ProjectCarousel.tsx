@@ -492,16 +492,36 @@ export function ProjectCarousel({ projects }: { projects: Project[] }) {
           ))}
         </ul>
 
-        {/* Mobile caption */}
-        <div className="pointer-events-none absolute bottom-16 left-0 z-10 flex w-full items-end justify-between px-4 md:hidden">
-          <div className="max-w-[75%]">
-            <p className="text-[18px] leading-tight tracking-[-0.02em] text-white">{projects[current]?.title}</p>
-            <p className="mt-1 text-white/50">{projects[current]?.tags[0]}</p>
-            <p className="mt-3 text-white/35">Tap to open · Swipe to browse</p>
+        {/* Mobile caption: sits on a dark fade so it stays readable over any render */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[46%] bg-[linear-gradient(to_top,#000_0%,#000_30%,rgba(0,0,0,0.75)_60%,transparent)] md:hidden" />
+        <div className="absolute inset-x-0 bottom-14 z-10 px-4 md:hidden">
+          <div className="flex items-center gap-[3px]" aria-hidden="true">
+            {projects.map((p, i) => (
+              <span
+                key={p.id}
+                className={`h-[2px] flex-1 rounded-full transition-colors duration-300 ${
+                  i === current ? "bg-white" : "bg-white/20"
+                }`}
+              />
+            ))}
           </div>
-          <p className="text-white/50">
-            {String(current + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
-          </p>
+          <div className="mt-4 flex items-end justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-white/50">
+                {String(current + 1).padStart(2, "0")} / {String(count).padStart(2, "0")} · {projects[current]?.tags[0]}
+              </p>
+              <p className="mt-1.5 line-clamp-2 text-[19px] leading-tight tracking-[-0.02em] text-white">
+                {projects[current]?.title}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => openProject(current)}
+              className="shrink-0 rounded-[2px] bg-white px-3 py-2 text-[#111] uppercase"
+            >
+              Open ↗
+            </button>
+          </div>
         </div>
     </section>
   );

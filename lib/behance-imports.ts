@@ -21,6 +21,30 @@ export type BundledProject = {
 
 export const BUNDLED_PROJECTS: BundledProject[] = [
   {
+    slug: "ai-cmf-color-variations",
+    title: "AI CMF — Color Variations",
+    description:
+      "A CMF study made on an AI canvas on top of my own product renders: first a set of color variations, then the chosen color carried consistently across every render of the product, and finally lifestyle shots with hands to show it in use. The video shows part of the process. Concept exercise; the product and its brand belong to their owners.",
+    tags: ["AI CMF", "Color Material Finish"],
+    externalUrl: "https://www.instagram.com/estudiobata/",
+    images: [
+      { url: "/projects/ai-cmf/color-cover.jpg", alt: "Cover (carousel only)" },
+      { url: "/projects/ai-cmf/color-variations.mp4", alt: "Color variations made with AI, step by step" },
+    ],
+  },
+  {
+    slug: "ai-cmf-material-variations",
+    title: "AI CMF — Material Variations",
+    description:
+      "From one product render and a material reference, sixteen material and finish variations generated with AI, then the best options refined into final images. The video shows part of the process. Concept exercise; the product and its brand belong to their owners.",
+    tags: ["AI CMF", "Color Material Finish"],
+    externalUrl: "https://www.instagram.com/estudiobata/",
+    images: [
+      { url: "/projects/ai-cmf/material-cover.jpg", alt: "Cover (carousel only)" },
+      { url: "/projects/ai-cmf/material-variations.mp4", alt: "Sixteen material variations made with AI" },
+    ],
+  },
+  {
     slug: "furniture-design-portfolio-2026",
     title: "Portfolio 2026 — Furniture Design",
     description:

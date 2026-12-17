@@ -18,21 +18,37 @@ export function TopBar({ role }: { role: string }) {
   }, [open]);
 
   return (
-    <header className="mono-fade-down fixed top-0 left-0 z-40 flex w-full flex-col items-start gap-3 p-4 sm:flex-row sm:gap-[25px] sm:p-5">
+    <header className="mono-fade-down fixed top-0 left-0 z-40 flex w-full flex-col items-start gap-3 bg-gradient-to-b from-black/85 via-black/50 to-transparent p-3 pb-6 sm:flex-row sm:gap-[25px] sm:bg-none sm:p-5">
       <div className="w-full rounded-[2px] bg-[#efefef] text-[#111] sm:w-[340px]">
-        <div className="flex items-start gap-3 p-[10px]">
+        <div className="flex items-center gap-2.5 p-[6px] sm:items-start sm:gap-3 sm:p-[10px]">
           <Image
             src="/foto-bautista.jpg"
             alt={`Portrait of ${FULL_NAME}`}
             width={100}
             height={100}
-            className="h-[50px] w-[50px] rounded-[2px] object-cover grayscale"
+            className="h-8 w-8 rounded-[2px] object-cover grayscale sm:h-[50px] sm:w-[50px]"
             priority
           />
-          <div className="pt-1">
-            <p>{FULL_NAME}</p>
-            <p className="mt-1 text-[#111]/50">{role}</p>
+          <div className="min-w-0 sm:pt-1">
+            <p className="truncate">{FULL_NAME}</p>
+            <p className="mt-1 hidden text-[#111]/50 sm:block">{role}</p>
           </div>
+          {/* Phones: one slim bar, the menu toggle sits next to the name */}
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            className="ml-auto flex shrink-0 items-center gap-1.5 px-1 uppercase sm:hidden"
+          >
+            Menu
+            <span
+              aria-hidden="true"
+              className="inline-block text-[15px] leading-none transition-transform duration-300"
+              style={{ transform: open ? "rotate(45deg)" : "none" }}
+            >
+              +
+            </span>
+          </button>
         </div>
 
         <div
@@ -40,7 +56,7 @@ export function TopBar({ role }: { role: string }) {
           style={{ gridTemplateRows: open ? "1fr" : "0fr" }}
         >
           <nav className="overflow-hidden" aria-hidden={!open}>
-            <ul className="flex flex-col px-[10px] pt-4 pb-2">
+            <ul className="flex flex-col px-[10px] pt-2 pb-3 sm:pt-4 sm:pb-2">
               {SECTIONS.map((s) => (
                 <li key={s.id}>
                   <button
@@ -62,7 +78,7 @@ export function TopBar({ role }: { role: string }) {
           </nav>
         </div>
 
-        <div className="flex items-center justify-between px-[10px] pt-4 pb-[10px]">
+        <div className="hidden items-center justify-between px-[10px] pt-4 pb-[10px] sm:flex">
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
@@ -92,7 +108,7 @@ export function TopBar({ role }: { role: string }) {
       </div>
 
       {/* Phones: every section as a tab row, so it's always clear where you are */}
-      <nav className="-mx-4 flex w-[calc(100%+2rem)] gap-5 overflow-x-auto px-4 [scrollbar-width:none] mix-blend-difference sm:hidden">
+      <nav className={`-mx-4 flex w-[calc(100%+2rem)] gap-5 overflow-x-auto px-4 transition-opacity [scrollbar-width:none] sm:hidden ${open ? "pointer-events-none opacity-0" : ""}`}>
         {SECTIONS.map((s) => (
           <button
             key={s.id}

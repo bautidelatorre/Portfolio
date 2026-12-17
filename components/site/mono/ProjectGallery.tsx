@@ -1,5 +1,6 @@
 "use client";
 
+import { isVideo, videoPoster } from "@/lib/media";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { Project } from "@/lib/types";
@@ -72,15 +73,30 @@ function Gallery({ project, onClose }: { project: Project; onClose: () => void }
         <div className="mx-auto flex w-[86vw] flex-col py-[30vh] md:w-[min(40vw,760px)]">
           {images.map((im, i) => (
             <div key={i} data-index={i} className="relative">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={im.url}
-                alt={im.alt}
-                loading={i < 2 ? "eager" : "lazy"}
-                decoding="async"
-                draggable={false}
-                className="block h-auto w-full select-none"
-              />
+              {isVideo(im.url) ? (
+                <video
+                  src={im.url}
+                  poster={videoPoster(im.url)}
+                  aria-label={im.alt}
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  controls
+                  preload="metadata"
+                  className="mx-auto block h-auto max-h-[86vh] w-auto max-w-full"
+                />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={im.url}
+                  alt={im.alt}
+                  loading={i < 2 ? "eager" : "lazy"}
+                  decoding="async"
+                  draggable={false}
+                  className="block h-auto w-full select-none"
+                />
+              )}
             </div>
           ))}
           {images.length === 0 && <p className="py-20 text-center text-white/50">No images yet</p>}
