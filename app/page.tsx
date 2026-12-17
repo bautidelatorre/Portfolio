@@ -13,7 +13,6 @@ import { FooterBar } from "@/components/site/mono/FooterBar";
 import { ProjectGallery } from "@/components/site/mono/ProjectGallery";
 import { roleFromHeadline } from "@/components/site/mono/constants";
 import { Panel, PanelProvider } from "@/components/site/mono/PanelContext";
-import { EnterGate } from "@/components/site/mono/EnterGate";
 import { NicheIndex } from "@/components/site/mono/NicheIndex";
 import { getNicheConfig } from "@/lib/actions/niches";
 import { projectNiches, resolvedNiches } from "@/lib/niches";
@@ -65,7 +64,6 @@ export default async function Home() {
           </Panel>
         </main>
         <FooterBar name={copy.footerName} />
-        <EnterGate role={roleFromHeadline(copy.heroHeadline)} />
         <Suspense fallback={null}>
           <ProjectGallery projects={visibleProjects} />
         </Suspense>

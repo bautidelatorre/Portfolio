@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { SECTIONS } from "./constants";
+import { unlockAudio } from "./clickSound";
 
 export type PanelId = (typeof SECTIONS)[number]["id"];
 
@@ -33,6 +34,18 @@ export function PanelProvider({ children }: { children: React.ReactNode }) {
     const onHash = () => setState(readHash());
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  // Browsers only allow sound after a user gesture: the first click, tap or
+  // key press anywhere on the site turns the click sound on.
+  useEffect(() => {
+    const events = ["pointerdown", "keydown", "touchend"] as const;
+    const unlock = () => {
+      unlockAudio();
+      events.forEach((e) => window.removeEventListener(e, unlock));
+    };
+    events.forEach((e) => window.addEventListener(e, unlock));
+    return () => events.forEach((e) => window.removeEventListener(e, unlock));
   }, []);
 
   // The home panel is a fixed, non-scrolling stage.
