@@ -30,7 +30,7 @@ export function Settings({
   const [saved, setSaved] = useState<string | null>(null);
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <section className="rounded-2xl border border-border bg-white p-5 text-sm">
         <h3 className="text-base font-semibold">Conexión con Gmail</h3>
         {notice === "ok" && <p className="mt-2 rounded-lg bg-emerald-50 p-3 text-emerald-700">Gmail conectado ✓</p>}

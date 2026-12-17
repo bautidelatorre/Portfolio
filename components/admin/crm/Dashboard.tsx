@@ -112,7 +112,7 @@ export function Dashboard({ missions, score }: { missions: Missions; score: Scor
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.3fr_1fr]">
         <section className="flex flex-col gap-5 rounded-2xl border border-border bg-white p-5 sm:flex-row sm:items-center">
           <ScoreRing value={score.total} />
           <div className="flex-1 space-y-3">
@@ -165,7 +165,7 @@ export function Dashboard({ missions, score }: { missions: Missions; score: Scor
       </div>
 
       {(meetingsToday.length > 0 || schedule.length > 0) && (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <section className="rounded-2xl border border-border border-l-[6px] border-l-violet-600 bg-white p-5">
             <h3 className="text-sm font-medium text-muted">Reuniones de hoy</h3>
             <p className="mt-1 text-4xl font-semibold tabular-nums">{meetingsToday.length}</p>
@@ -220,7 +220,7 @@ export function Dashboard({ missions, score }: { missions: Missions; score: Scor
         </div>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <MissionCard
           title="Responder mails"
           count={reply.length}

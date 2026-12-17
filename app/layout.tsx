@@ -42,6 +42,7 @@ export const metadata: Metadata = {
     images: [{ url: "/api/og", width: 1200, height: 630 }],
   },
   twitter: { card: "summary_large_image", images: ["/api/og"] },
+  icons: { apple: "/app-icons/icon-180.png" },
 };
 
 export default async function RootLayout({

@@ -46,7 +46,7 @@ export function NotificationBell({ items, today }: { items: CrmNotification[]; t
         )}
       </button>
       {open && (
-        <div className="absolute right-0 z-50 mt-2 w-80 rounded-2xl border border-border bg-white p-2 text-sm shadow-xl">
+        <div className="absolute right-0 z-50 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-border bg-white p-2 text-sm shadow-xl">
           <p className="px-2 py-1 text-xs font-medium text-muted">Notificaciones</p>
           {items.length === 0 && <p className="px-2 py-3 text-muted">Nada pendiente por ahora ✓</p>}
           <ul className="max-h-96 overflow-y-auto">

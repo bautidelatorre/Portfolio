@@ -313,7 +313,7 @@ function StudioCard({
       className={`scroll-mt-6 rounded-xl border p-4 ${startOpen ? "border-foreground" : "border-border"}`}
     >
       <div className="flex flex-wrap items-start gap-3">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-full sm:basis-0">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-semibold">{studio.name}</h2>
             <span className="rounded-full bg-black/5 px-2 py-0.5 text-xs">
@@ -390,7 +390,7 @@ function StudioCard({
           {studio.notes && <p className="mt-1 text-sm text-muted">Notas: {studio.notes}</p>}
         </div>
 
-        <div className="flex flex-col items-end gap-2 text-sm">
+        <div className="flex w-full flex-wrap items-center gap-2 text-sm sm:w-auto sm:flex-col sm:items-end">
           <select
             value={status}
             disabled={disabled}
@@ -658,7 +658,7 @@ function StudioForm({
         e.preventDefault();
         onSubmit(v);
       }}
-      className="grid gap-3 text-sm sm:grid-cols-2"
+      className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2"
     >
       <div>
         <label className="block font-medium">Estudio</label>

@@ -102,7 +102,7 @@ function ClientCard({
 
       {editing && (
         <form
-          className="mt-4 grid gap-3 rounded-xl border border-border p-4 sm:grid-cols-2"
+          className="mt-4 grid grid-cols-1 gap-3 rounded-xl border border-border p-4 sm:grid-cols-2"
           onSubmit={(e) => {
             e.preventDefault();
             act(() => saveClient(client.id, info), () => setEditing(false));
@@ -118,7 +118,7 @@ function ClientCard({
       )}
 
       {adding && (
-        <div className="mt-4 grid gap-4 rounded-xl border border-border p-4 lg:grid-cols-[1fr_1fr]">
+        <div className="mt-4 grid grid-cols-1 gap-4 rounded-xl border border-border p-4 lg:grid-cols-[1fr_1fr]">
           <form
             className="space-y-3"
             onSubmit={(e) => {

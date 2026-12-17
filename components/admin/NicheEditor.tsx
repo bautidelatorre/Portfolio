@@ -65,7 +65,7 @@ export function NicheEditor({
     <div className="mt-6 space-y-8 text-sm">
       <section>
         <h2 className="text-base font-semibold">Nichos</h2>
-        <div className="mt-3 grid gap-3 md:grid-cols-2">
+        <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
           {niches.map((n) => {
             const count = projects.filter((p) => assign[p.slug]?.includes(n.slug)).length;
             const m = meta[n.slug]!;
@@ -93,7 +93,7 @@ export function NicheEditor({
                   <textarea rows={2} value={m.blurb} onChange={(e) => setMeta({ ...meta, [n.slug]: { ...m, blurb: e.target.value } })} className={field} />
                 </label>
                 <div className="mt-2 flex items-center gap-2 text-xs">
-                  <code className="truncate rounded bg-black/5 px-1.5 py-0.5">{nicheUrl(n.slug)}</code>
+                  <code className="min-w-0 truncate rounded bg-black/5 px-1.5 py-0.5">{nicheUrl(n.slug)}</code>
                   <button
                     type="button"
                     onClick={() => {

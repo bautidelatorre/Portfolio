@@ -3,11 +3,14 @@ import { SoundToggle } from "./SoundToggle";
 
 export function FooterBar({ name }: { name: string }) {
   return (
-    <footer className="pointer-events-none fixed bottom-0 left-0 z-40 flex w-full items-end justify-between p-4 mix-blend-difference sm:p-5">
+    <footer className="pointer-events-none fixed bottom-0 left-0 z-40 flex w-full items-end justify-between gap-3 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] whitespace-nowrap mix-blend-difference sm:p-5">
       <p className="text-white/50">
-        {name} {new Date().getFullYear()}. All rights reserved
+        <span className="sm:hidden">© {new Date().getFullYear()}</span>
+        <span className="hidden sm:inline">
+          {name} {new Date().getFullYear()}. All rights reserved
+        </span>
       </p>
-      <ul className="pointer-events-auto flex gap-4">
+      <ul className="pointer-events-auto flex gap-3 sm:gap-4">
         <li>
           <SoundToggle />
         </li>

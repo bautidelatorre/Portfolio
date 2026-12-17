@@ -120,7 +120,7 @@ export function Calendar({
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.1fr]">
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="text-base font-semibold">Próximas reuniones</h3>
@@ -134,7 +134,7 @@ export function Calendar({
         </div>
 
         {open && (
-          <form onSubmit={submit} className="grid gap-3 rounded-2xl border border-border bg-white p-4 text-sm sm:grid-cols-2">
+          <form onSubmit={submit} className="grid grid-cols-1 gap-3 rounded-2xl border border-border bg-white p-4 text-sm sm:grid-cols-2">
             {error && <p className="rounded-lg bg-red-50 p-2 text-red-600 sm:col-span-2">{error}</p>}
             {prefill?.proposedMeeting && (
               <p className="rounded-lg bg-violet-50 p-2 text-violet-800 sm:col-span-2">

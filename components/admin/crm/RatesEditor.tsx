@@ -31,7 +31,8 @@ export function RatesEditor({ rates }: { rates: Rates }) {
           <input value={r.currency} onChange={(e) => setR({ ...r, currency: e.target.value })} className={`${cell} mt-1 w-24`} />
         </label>
       </div>
-      <table className="mt-4 w-full text-left">
+      <div className="mt-4 overflow-x-auto">
+      <table className="w-full min-w-[520px] text-left">
         <thead className="text-xs text-muted">
           <tr>
             <th className="pb-1">Paquete (español)</th>
@@ -57,6 +58,7 @@ export function RatesEditor({ rates }: { rates: Rates }) {
           ))}
         </tbody>
       </table>
+      </div>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button
           type="button"
