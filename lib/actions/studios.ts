@@ -19,6 +19,7 @@ import { ensureCrmTables as ensureTable } from "@/lib/crm/setup";
 import { getGoals, kvGet, kvSet, type CrmGoals } from "@/lib/crm/kv";
 import { canMeet, canSend, disconnectGmail, getGmailConnection, gmailSend } from "@/lib/crm/gmail";
 import { isEmail } from "@/lib/studios/templates";
+import { FOUND_EMAILS } from "@/lib/studios/contact-emails";
 import { syncGmail, type SyncResult } from "@/lib/crm/sync";
 import { trackLinks } from "@/lib/crm/tracking";
 import { DEFAULT_RATES, type Rates } from "@/lib/crm/rates";
@@ -154,6 +155,7 @@ export type CrmData = {
 export async function getCrmData(): Promise<CrmData> {
   await requireAdmin();
   await ensureTable();
+  await fillFoundEmails();
   const [studioRows, messages, meetingRows, goals, connection, lastSync, clicks, rates] = await Promise.all([
     db.select().from(studios).orderBy(asc(studios.priority), asc(studios.name)),
     db.select().from(studioMessages),
@@ -535,4 +537,20 @@ export async function saveRates(rates: Rates): Promise<Result> {
         })),
     })
   );
+}
+
+// Studios loaded with only a website get the email from their contact page;
+// the website is kept in the notes. Runs once per studio (only while the
+// contact is not an email yet).
+async function fillFoundEmails() {
+  const rows = await db.select().from(studios);
+  for (const s of rows) {
+    const email = FOUND_EMAILS[s.name];
+    if (!email || isEmail(s.contact)) continue;
+    const notes = [s.notes, s.contact ? `Web/contacto: ${s.contact}` : ""].filter(Boolean).join("\n");
+    await db
+      .update(studios)
+      .set({ contact: email, notes, updatedAt: new Date() })
+      .where(eq(studios.id, s.id));
+  }
 }
