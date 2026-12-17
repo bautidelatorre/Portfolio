@@ -14,7 +14,6 @@ export const DEFAULT_RATES: Rates = {
     { id: "model", name: "Modelado 3D de un producto", nameEn: "3D model of one product", minHours: 3, hours: 6 },
     { id: "pack5", name: "Pack de 5 renders de catálogo", nameEn: "Pack of 5 catalogue renders", minHours: 6, hours: 12 },
     { id: "model-pack", name: "Modelado + 5 renders", nameEn: "3D model + 5 renders", minHours: 12, hours: 20 },
-    { id: "animation", name: "Animación de producto (15 s)", nameEn: "Product animation (15 s)", hours: 20 },
     { id: "design", name: "Diseño de producto/mueble (concepto a planos)", nameEn: "Product/furniture design (concept to drawings)", minHours: 40, hours: 45 },
   ],
 };
@@ -23,10 +22,13 @@ export const DEFAULT_RATES: Rates = {
 // Ajustes with exactly these hours and no range takes the new default range.
 const OLD_HOURS: Record<string, number> = { render: 3, model: 6, pack5: 12, "model-pack": 16, design: 40 };
 
+// Packages Bauti took out of the list (animation, 2026-12-17).
+const RETIRED_PACKAGES = ["animation"];
+
 export function withRanges(rates: Rates): Rates {
   return {
     ...rates,
-    packages: rates.packages.map((p) => {
+    packages: rates.packages.filter((p) => !RETIRED_PACKAGES.includes(p.id)).map((p) => {
       const def = DEFAULT_RATES.packages.find((d) => d.id === p.id);
       if (!def || p.minHours != null || OLD_HOURS[p.id] !== p.hours) return p;
       return { ...p, minHours: def.minHours, hours: def.hours };
