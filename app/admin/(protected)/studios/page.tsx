@@ -95,6 +95,7 @@ export default async function StudiosPage({
             studios={data.studios}
             prefillStudioId={newMeetingFor}
             now={now}
+            meetMode={!data.gmail ? "none" : data.gmail.canMeet ? "ready" : "reconnect"}
           />
         )}
         {tab === "pipeline" && <Pipeline states={states} />}

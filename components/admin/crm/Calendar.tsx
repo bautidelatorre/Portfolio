@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { MeetingRow, StudioRow } from "@/lib/db/schema";
 import { createMeeting, deleteMeeting } from "@/lib/actions/studios";
+import { isEmail } from "@/lib/studios/templates";
 import {
   dayKey,
   fmtDay,
@@ -27,11 +28,13 @@ export function Calendar({
   studios,
   prefillStudioId,
   now,
+  meetMode,
 }: {
   meetings: MeetingRow[];
   studios: StudioRow[];
   prefillStudioId?: number;
   now: number;
+  meetMode: "none" | "reconnect" | "ready";
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -45,7 +48,11 @@ export function Calendar({
     durationMin: 30,
     link: "",
     notes: prefill?.interestSummary ?? "",
+    autoMeet: meetMode === "ready",
+    invite: false,
   }));
+  const selected = studios.find((s) => s.id === form.studioId);
+  const studioEmail = selected && isEmail(selected.contact.trim()) ? selected.contact.trim() : "";
   const [month, setMonth] = useState(() => dayKey(now).slice(0, 7)); // YYYY-MM
 
   const names = useMemo(() => new Map(studios.map((s) => [s.id, s.name])), [studios]);
@@ -99,6 +106,8 @@ export function Calendar({
         durationMin: form.durationMin,
         link: form.link,
         notes: form.notes,
+        autoMeet: form.autoMeet,
+        invite: form.autoMeet && form.invite && !!studioEmail,
       });
       if (r.error) setError(r.error);
       else {
@@ -171,10 +180,44 @@ export function Calendar({
                 className={field}
               />
             </label>
-            <label className="block sm:col-span-2">
-              Link de la llamada (Meet, Zoom…)
-              <input value={form.link} onChange={(e) => setForm({ ...form, link: e.target.value })} className={field} />
-            </label>
+            <div className="space-y-2 rounded-lg bg-black/[0.03] p-3 sm:col-span-2">
+              {meetMode === "ready" ? (
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={form.autoMeet}
+                    onChange={(e) => setForm({ ...form, autoMeet: e.target.checked })}
+                  />
+                  Crear link de Google Meet automático (y el evento en tu Google Calendar)
+                </label>
+              ) : (
+                <p className="text-yellow-900">
+                  Para crear links de Google Meet automáticos falta el permiso de Calendar.{" "}
+                  <a href="/api/gmail/connect" className="font-medium underline">
+                    {meetMode === "none" ? "Conectar Gmail" : "Reconectar Gmail"}
+                  </a>
+                </p>
+              )}
+              {form.autoMeet && meetMode === "ready" && (
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    disabled={!studioEmail}
+                    checked={form.invite && !!studioEmail}
+                    onChange={(e) => setForm({ ...form, invite: e.target.checked })}
+                  />
+                  {studioEmail
+                    ? `Enviar la invitación a ${studioEmail}`
+                    : "Enviar la invitación al estudio (no tiene mail cargado)"}
+                </label>
+              )}
+              {!(form.autoMeet && meetMode === "ready") && (
+                <label className="block">
+                  Link de la llamada (Meet, Zoom…)
+                  <input value={form.link} onChange={(e) => setForm({ ...form, link: e.target.value })} className={field} />
+                </label>
+              )}
+            </div>
             <label className="block sm:col-span-2">
               Notas
               <textarea rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className={field} />
@@ -210,19 +253,24 @@ export function Calendar({
                   {m.notes && <p className="mt-1 text-muted">{m.notes}</p>}
                   <div className="mt-2 flex flex-wrap gap-3 text-xs">
                     {m.link && (
-                      <a href={m.link} target="_blank" rel="noreferrer" className="underline">
-                        Entrar a la llamada
+                      <a href={m.link} target="_blank" rel="noreferrer" className="font-medium text-violet-700 underline">
+                        {m.link.includes("meet.google.com") ? "Entrar a Google Meet" : "Entrar a la llamada"}
                       </a>
                     )}
-                    <a href={googleCalendarHref(m)} target="_blank" rel="noreferrer" className="underline">
-                      Agregar a Google Calendar
-                    </a>
+                    {m.googleEventId ? (
+                      <span className="text-muted">Ya está en tu Google Calendar</span>
+                    ) : (
+                      <a href={googleCalendarHref(m)} target="_blank" rel="noreferrer" className="underline">
+                        Agregar a Google Calendar
+                      </a>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
-                        if (!confirm("¿Borrar esta reunión?")) return;
+                        if (!confirm(m.googleEventId ? "¿Borrar esta reunión? También se borra de Google Calendar." : "¿Borrar esta reunión?")) return;
                         startTransition(async () => {
-                          await deleteMeeting(m.id);
+                          const r = await deleteMeeting(m.id);
+                          if (r.error) alert(r.error);
                           router.refresh();
                         });
                       }}

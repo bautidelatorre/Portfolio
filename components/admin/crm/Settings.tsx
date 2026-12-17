@@ -14,7 +14,7 @@ export function Settings({
   notice,
   callbackUrl,
 }: {
-  gmail: { email: string; connectedAt: string; canSend: boolean } | null;
+  gmail: { email: string; connectedAt: string; canSend: boolean; canMeet: boolean } | null;
   goals: CrmGoals;
   hasAi: boolean;
   notice: string | null;
@@ -42,6 +42,19 @@ export function Settings({
                 ? " También podés enviar los mails desde la ficha de cada estudio."
                 : ""}
             </p>
+            {gmail.canSend && !gmail.canMeet && (
+              <div className="mt-3 rounded-lg bg-yellow-50 p-3 text-yellow-900">
+                Para crear links de Google Meet automáticos en las reuniones falta el permiso de Calendar. Antes, en
+                Google Cloud (proyecto “Bata Studio CRM”): activá la{" "}
+                <a className="underline" href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com" target="_blank" rel="noreferrer">
+                  Google Calendar API
+                </a>{" "}
+                y agregá el permiso <code>calendar.events</code> en la pantalla de consentimiento. Después:{" "}
+                <a href="/api/gmail/connect" className="font-medium underline">
+                  Reconectar Gmail
+                </a>
+              </div>
+            )}
             {!gmail.canSend && (
               <div className="mt-3 rounded-lg bg-yellow-50 p-3 text-yellow-900">
                 Para enviar mails desde la app falta el permiso de envío.{" "}
@@ -93,7 +106,7 @@ export function Settings({
                 </li>
                 <li>
                   En la pantalla de consentimiento OAuth, agregá los permisos <code>gmail.readonly</code> y{" "}
-                  <code>gmail.send</code>. Si la app
+                  <code>gmail.send</code> y <code>calendar.events</code> (y activá también la Google Calendar API). Si la app
                   está en modo “Prueba”, pasala a “En producción” (si no, Google corta la conexión cada 7 días).
                   Al conectar te va a avisar que la app no está verificada: tocá “Avanzado” y seguí.
                 </li>

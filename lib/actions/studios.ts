@@ -15,9 +15,10 @@ import { auth } from "@/lib/auth";
 import { STUDIO_SEED } from "@/lib/studios/seed";
 import { ensureCrmTables as ensureTable } from "@/lib/crm/setup";
 import { getGoals, kvGet, kvSet, type CrmGoals } from "@/lib/crm/kv";
-import { canSend, disconnectGmail, getGmailConnection, gmailSend } from "@/lib/crm/gmail";
+import { canMeet, canSend, disconnectGmail, getGmailConnection, gmailSend } from "@/lib/crm/gmail";
 import { isEmail } from "@/lib/studios/templates";
 import { syncGmail, type SyncResult } from "@/lib/crm/sync";
+import { createMeetEvent, deleteMeetEvent } from "@/lib/crm/calendar";
 
 async function requireAdmin() {
   const session = await auth();
@@ -127,7 +128,7 @@ export type CrmData = {
   messages: StudioMessageRow[];
   meetings: MeetingRow[];
   goals: CrmGoals;
-  gmail: { email: string; connectedAt: string; canSend: boolean } | null;
+  gmail: { email: string; connectedAt: string; canSend: boolean; canMeet: boolean } | null;
   lastSync: string | null;
   hasAi: boolean;
   now: number;
@@ -150,7 +151,7 @@ export async function getCrmData(): Promise<CrmData> {
     meetings: meetingRows,
     goals,
     gmail: connection
-      ? { email: connection.email, connectedAt: connection.connectedAt, canSend: canSend(connection) }
+      ? { email: connection.email, connectedAt: connection.connectedAt, canSend: canSend(connection), canMeet: canMeet(connection) }
       : null,
     lastSync,
     hasAi: !!process.env.ANTHROPIC_API_KEY,
@@ -245,6 +246,8 @@ export type MeetingInput = {
   durationMin: number;
   link: string;
   notes: string;
+  autoMeet?: boolean; // create a Google Calendar event with a Meet link
+  invite?: boolean; // also send the invitation to the studio's email
 };
 
 export async function createMeeting(input: MeetingInput): Promise<Result> {
@@ -253,13 +256,35 @@ export async function createMeeting(input: MeetingInput): Promise<Result> {
     return { error: "Falta el título o la fecha de la reunión." };
   }
   return run(async () => {
+    const durationMin = Math.max(5, Math.round(input.durationMin) || 30);
+    let link = input.link.trim();
+    let googleEventId = "";
+    if (input.autoMeet) {
+      let attendee: string | undefined;
+      if (input.invite && input.studioId) {
+        const [studio] = await db.select().from(studios).where(eq(studios.id, input.studioId));
+        const contact = studio?.contact.trim() ?? "";
+        if (!isEmail(contact)) throw new Error("El estudio no tiene un mail cargado para invitarlo.");
+        attendee = contact;
+      }
+      const event = await createMeetEvent({
+        title: input.title.trim(),
+        startsAt,
+        durationMin,
+        notes: [input.notes.trim(), link].filter(Boolean).join("\n\n"),
+        attendee,
+      });
+      googleEventId = event.id;
+      if (event.link) link = event.link;
+    }
     await db.insert(meetings).values({
       studioId: input.studioId,
       title: input.title.trim(),
       startsAt,
-      durationMin: Math.max(5, Math.round(input.durationMin) || 30),
-      link: input.link.trim(),
+      durationMin,
+      link,
       notes: input.notes.trim(),
+      googleEventId,
     });
     if (input.studioId) {
       // The proposal has been handled.
@@ -272,7 +297,11 @@ export async function createMeeting(input: MeetingInput): Promise<Result> {
 }
 
 export async function deleteMeeting(id: number): Promise<Result> {
-  return run(() => db.delete(meetings).where(eq(meetings.id, id)));
+  return run(async () => {
+    const [meeting] = await db.select().from(meetings).where(eq(meetings.id, id));
+    if (meeting?.googleEventId) await deleteMeetEvent(meeting.googleEventId);
+    await db.delete(meetings).where(eq(meetings.id, id));
+  });
 }
 
 export type CrmNotification = {

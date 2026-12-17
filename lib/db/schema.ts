@@ -199,6 +199,7 @@ export const meetings = pgTable("meetings", {
   durationMin: integer("duration_min").notNull().default(30),
   link: text("link").notNull().default(""),
   notes: text("notes").notNull().default(""),
+  googleEventId: text("google_event_id").notNull().default(""),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

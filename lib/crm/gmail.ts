@@ -6,12 +6,17 @@ import { kvDelete, kvGet, kvSet } from "./kv";
 
 export const GMAIL_READ_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
 export const GMAIL_SEND_SCOPE = "https://www.googleapis.com/auth/gmail.send";
+export const CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.events";
 const TOKEN_KEY = "gmail_connection";
 
 type GmailConnection = { refreshToken: string; email: string; connectedAt: string; scope?: string };
 
 export function canSend(connection: { scope?: string } | null) {
   return !!connection?.scope?.includes(GMAIL_SEND_SCOPE);
+}
+
+export function canMeet(connection: { scope?: string } | null) {
+  return !!connection?.scope?.includes(CALENDAR_SCOPE);
 }
 
 export function gmailRedirectUri(origin: string) {
@@ -23,7 +28,7 @@ export function gmailAuthUrl(origin: string, state: string) {
     client_id: process.env.GMAIL_CLIENT_ID || process.env.GOOGLE_CLIENT_ID || "",
     redirect_uri: gmailRedirectUri(origin),
     response_type: "code",
-    scope: `${GMAIL_READ_SCOPE} ${GMAIL_SEND_SCOPE}`,
+    scope: `${GMAIL_READ_SCOPE} ${GMAIL_SEND_SCOPE} ${CALENDAR_SCOPE}`,
     access_type: "offline",
     prompt: "consent",
     include_granted_scopes: "true",
