@@ -237,7 +237,15 @@ function StudioCard({
           {studio.interestSummary && (
             <p className="mt-2 rounded-lg bg-black/[0.03] p-2 text-sm">
               <span className="font-medium">Última respuesta: </span>
-              {studio.interestSummary}
+              {studio.interestSummary}{" "}
+              {studio.interest === "meeting" && (
+                <a
+                  href={`/admin/studios?tab=calendario&new=${studio.id}`}
+                  className="ml-1 rounded-full bg-violet-600 px-2.5 py-0.5 text-xs font-medium text-white"
+                >
+                  Agendar reunión
+                </a>
+              )}
             </p>
           )}
           <p className="mt-0.5 text-sm text-muted">{studio.location}</p>

@@ -1,5 +1,6 @@
 // Pure CRM calculations: missions of the day, urgency colors and score.
-import type { StudioMessageRow, StudioRow } from "@/lib/db/schema";
+import type { MeetingRow, StudioMessageRow, StudioRow } from "@/lib/db/schema";
+import { dayKey } from "./time";
 import type { CrmGoals } from "./kv";
 
 export type Urgency = "ok" | "soon" | "late" | "critical";
@@ -26,6 +27,8 @@ export type StudioState = {
 export type MissionItem = { state: StudioState; detail: string };
 
 export type Missions = {
+  meetingsToday: MeetingRow[];
+  schedule: MissionItem[];
   reply: MissionItem[];
   followUp: MissionItem[];
   send: { done: number; goal: number; urgency: Urgency; suggestions: MissionItem[] };
@@ -101,15 +104,40 @@ export function buildStates(
   });
 }
 
-const INTEREST_RANK: Record<string, number> = { high: 3, medium: 2, low: 1, none: 0, "": 1 };
+export const INTEREST_RANK: Record<string, number> = { meeting: 4, high: 3, medium: 2, low: 1, none: 0, "": 1 };
 
-export function buildMissions(states: StudioState[], goals: CrmGoals, now = Date.now()): Missions {
+const byInterest = (a: StudioState, b: StudioState) =>
+  (INTEREST_RANK[b.studio.interest] ?? 1) - (INTEREST_RANK[a.studio.interest] ?? 1);
+
+export function buildMissions(
+  states: StudioState[],
+  goals: CrmGoals,
+  meetings: MeetingRow[],
+  now = Date.now()
+): Missions {
   const startOfDay = new Date(now);
   startOfDay.setHours(0, 0, 0, 0);
 
+  const today = dayKey(now);
+  const meetingsToday = meetings
+    .filter((m) => dayKey(m.startsAt) === today)
+    .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
+
+  const upcoming = new Set(
+    meetings.filter((m) => new Date(m.startsAt).getTime() > now - 2 * HOUR).map((m) => m.studioId)
+  );
+  const schedule = states
+    .filter((s) => s.studio.interest === "meeting" && !upcoming.has(s.studio.id) && !CLOSED.has(s.studio.status))
+    .sort((a, b) => b.waitingHours - a.waitingHours)
+    .map((state) => ({
+      state,
+      detail: state.studio.interestSummary || "Pidió una reunión",
+    }));
+
+  // Most interested first, then the longest waiting.
   const reply = states
     .filter((s) => s.needsReply)
-    .sort((a, b) => b.waitingHours - a.waitingHours)
+    .sort((a, b) => byInterest(a, b) || b.waitingHours - a.waitingHours)
     .map((state) => ({ state, detail: `Te escribió ${formatWait(state.waitingHours)}` }));
 
   const followUp = states
@@ -139,7 +167,11 @@ export function buildMissions(states: StudioState[], goals: CrmGoals, now = Date
 
   const newReplies = states
     .filter((s) => s.lastIn && now - new Date(s.lastIn.sentAt).getTime() < 7 * DAY)
-    .sort((a, b) => new Date(b.lastIn!.sentAt).getTime() - new Date(a.lastIn!.sentAt).getTime())
+    .sort(
+      (a, b) =>
+        byInterest(a, b) ||
+        new Date(b.lastIn!.sentAt).getTime() - new Date(a.lastIn!.sentAt).getTime()
+    )
     .map((state) => ({
       state,
       detail: state.studio.interestSummary || state.lastIn!.snippet.slice(0, 140),
@@ -149,14 +181,10 @@ export function buildMissions(states: StudioState[], goals: CrmGoals, now = Date
     .filter(
       (s) =>
         !CLOSED.has(s.studio.status) &&
-        (s.studio.interest === "high" || s.studio.interest === "medium") &&
+        ["meeting", "high", "medium"].includes(s.studio.interest) &&
         (s.needsReply || s.awaitingThem)
     )
-    .sort(
-      (a, b) =>
-        INTEREST_RANK[b.studio.interest]! - INTEREST_RANK[a.studio.interest]! ||
-        b.waitingHours - a.waitingHours
-    )
+    .sort((a, b) => byInterest(a, b) || b.waitingHours - a.waitingHours)
     .map((state) => ({
       state,
       detail: state.needsReply
@@ -164,7 +192,15 @@ export function buildMissions(states: StudioState[], goals: CrmGoals, now = Date
         : `Interesado: seguí la conversación`,
     }));
 
-  return { reply, followUp, send: { done, goal, urgency: sendUrgency, suggestions }, newReplies, attention };
+  return {
+    meetingsToday,
+    schedule,
+    reply,
+    followUp,
+    send: { done, goal, urgency: sendUrgency, suggestions },
+    newReplies,
+    attention,
+  };
 }
 
 // How well tasks are being completed over the last 7 days, from 0 to 100.
@@ -235,7 +271,7 @@ export function buildScore(
       contacted,
       replied,
       responseRate: contacted > 0 ? replied / contacted : null,
-      interested: states.filter((s) => s.studio.interest === "high" || s.studio.interest === "medium").length,
+      interested: states.filter((s) => ["meeting", "high", "medium"].includes(s.studio.interest)).length,
       clients: states.filter((s) => s.studio.status === "client").length,
     },
   };

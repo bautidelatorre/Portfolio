@@ -1,7 +1,12 @@
 import Link from "next/link";
 import { signOut } from "@/lib/auth";
+import { getNotifications } from "@/lib/actions/studios";
+import { NotificationBell } from "@/components/admin/crm/NotificationBell";
+import { dayKey } from "@/lib/crm/time";
 
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const notifications = await getNotifications();
+  const today = dayKey(new Date());
   return (
     <div className="min-h-screen">
       <header className="flex items-center justify-between border-b border-border px-6 py-4">
@@ -9,8 +14,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           Panel de administración
         </Link>
         <div className="flex items-center gap-4 text-sm">
+          <NotificationBell items={notifications} today={today} />
           <Link href="/admin/studios" className="text-muted hover:text-foreground">
-            Estudios
+            CRM
           </Link>
           <Link href="/admin/settings" className="text-muted hover:text-foreground">
             Personalización

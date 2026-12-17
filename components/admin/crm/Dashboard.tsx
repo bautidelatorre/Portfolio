@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { MissionItem, Missions, Score, Urgency } from "@/lib/crm/metrics";
 import { URGENCY_LABELS } from "@/lib/crm/metrics";
 import { InterestBadge, StudioLink, URGENCY_BORDER, URGENCY_DOT, URGENCY_TEXT, worst } from "./ui";
+import { fmtTime } from "@/lib/crm/time";
 
 function scoreColor(value: number | null) {
   if (value === null) return "#9ca3af";
@@ -104,9 +105,9 @@ function MissionCard({
 }
 
 export function Dashboard({ missions, score }: { missions: Missions; score: Score }) {
-  const { reply, followUp, send, newReplies, attention } = missions;
+  const { reply, followUp, send, newReplies, attention, meetingsToday, schedule } = missions;
   const pendingSends = Math.max(send.goal - send.done, 0);
-  const todo = reply.length + followUp.length + pendingSends;
+  const todo = reply.length + followUp.length + pendingSends + schedule.length;
   const results = score.results;
 
   return (
@@ -157,6 +158,62 @@ export function Dashboard({ missions, score }: { missions: Missions; score: Scor
           </dl>
         </section>
       </div>
+
+      {(meetingsToday.length > 0 || schedule.length > 0) && (
+        <div className="grid gap-4 md:grid-cols-2">
+          <section className="rounded-2xl border border-border border-l-[6px] border-l-violet-600 bg-white p-5">
+            <h3 className="text-sm font-medium text-muted">Reuniones de hoy</h3>
+            <p className="mt-1 text-4xl font-semibold tabular-nums">{meetingsToday.length}</p>
+            {meetingsToday.length === 0 ? (
+              <p className="mt-3 text-sm text-muted">No tenés reuniones hoy.</p>
+            ) : (
+              <ul className="mt-3 space-y-2 text-sm">
+                {meetingsToday.map((m) => (
+                  <li key={m.id} className="flex gap-2">
+                    <span className="font-semibold tabular-nums">{fmtTime(m.startsAt)} h</span>
+                    <span>{m.title}</span>
+                    {m.link && (
+                      <a href={m.link} target="_blank" rel="noreferrer" className="ml-auto underline">
+                        Entrar
+                      </a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="mt-4 flex text-sm">
+              <Link href="/admin/studios?tab=calendario" className="ml-auto text-muted hover:text-foreground">
+                Calendario →
+              </Link>
+            </div>
+          </section>
+          <section className="rounded-2xl border border-border border-l-[6px] border-l-red-600 bg-white p-5">
+            <h3 className="text-sm font-medium text-muted">Piden reunión: agendala</h3>
+            <p className="mt-1 text-4xl font-semibold tabular-nums">{schedule.length}</p>
+            {schedule.length === 0 ? (
+              <p className="mt-3 text-sm text-muted">Nadie esperando que le agendes.</p>
+            ) : (
+              <ul className="mt-3 space-y-2 text-sm">
+                {schedule.map(({ state, detail }) => (
+                  <li key={state.studio.id} className="flex items-start gap-2">
+                    <span className="mt-1.5 h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-red-600" />
+                    <div className="min-w-0 flex-1">
+                      <StudioLink id={state.studio.id}>{state.studio.name}</StudioLink>
+                      <p className="text-muted">{detail}</p>
+                    </div>
+                    <Link
+                      href={`/admin/studios?tab=calendario&new=${state.studio.id}`}
+                      className="shrink-0 rounded-full bg-violet-600 px-3 py-1 text-xs font-medium text-white hover:opacity-90"
+                    >
+                      Agendar
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      )}
 
       <div className="grid gap-4 md:grid-cols-2">
         <MissionCard

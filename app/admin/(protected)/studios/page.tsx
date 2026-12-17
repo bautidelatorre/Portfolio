@@ -8,11 +8,13 @@ import { Pipeline } from "@/components/admin/crm/Pipeline";
 import { Inbox } from "@/components/admin/crm/Inbox";
 import { Settings } from "@/components/admin/crm/Settings";
 import { LiveSync } from "@/components/admin/crm/LiveSync";
+import { Calendar } from "@/components/admin/crm/Calendar";
 
 const TABS = [
   { id: "panel", label: "Panel" },
   { id: "pipeline", label: "Pipeline" },
   { id: "bandeja", label: "Bandeja" },
+  { id: "calendario", label: "Calendario" },
   { id: "estudios", label: "Estudios" },
   { id: "ajustes", label: "Ajustes" },
 ] as const;
@@ -27,15 +29,17 @@ export default async function StudiosPage({
   const tab = TABS.some((t) => t.id === tabParam) ? tabParam : "panel";
   const openId = typeof params.studio === "string" ? Number(params.studio) : undefined;
   const notice = typeof params.gmail === "string" ? params.gmail : null;
+  const newMeetingFor = typeof params.new === "string" ? Number(params.new) : undefined;
 
   const data = await getCrmData();
   const now = data.now;
   const states = buildStates(data.studios, data.messages, data.goals, now);
-  const missions = buildMissions(states, data.goals, now);
+  const missions = buildMissions(states, data.goals, data.meetings, now);
   const score = buildScore(states, data.messages, data.goals, now);
   const badges: Record<string, number> = {
     panel: missions.reply.length + missions.followUp.length + Math.max(missions.send.goal - missions.send.done, 0),
     bandeja: missions.reply.length,
+    calendario: missions.meetingsToday.length + missions.schedule.length,
   };
 
   const h = await headers();
@@ -84,6 +88,15 @@ export default async function StudiosPage({
 
       <div className="mt-6">
         {tab === "panel" && <Dashboard missions={missions} score={score} />}
+        {tab === "calendario" && (
+          <Calendar
+            key={newMeetingFor ?? "none"}
+            meetings={data.meetings}
+            studios={data.studios}
+            prefillStudioId={newMeetingFor}
+            now={now}
+          />
+        )}
         {tab === "pipeline" && <Pipeline states={states} />}
         {tab === "bandeja" && <Inbox messages={data.messages} studios={data.studios} />}
         {tab === "estudios" && <StudiosManager

@@ -34,6 +34,17 @@ const STATEMENTS = [
     counterpart text NOT NULL DEFAULT ''
   )`,
   sql`CREATE INDEX IF NOT EXISTS studio_messages_studio_idx ON studio_messages (studio_id, sent_at)`,
+  sql`ALTER TABLE studios ADD COLUMN IF NOT EXISTS proposed_meeting text NOT NULL DEFAULT ''`,
+  sql`CREATE TABLE IF NOT EXISTS meetings (
+    id serial PRIMARY KEY,
+    studio_id integer,
+    title text NOT NULL,
+    starts_at timestamp NOT NULL,
+    duration_min integer NOT NULL DEFAULT 30,
+    link text NOT NULL DEFAULT '',
+    notes text NOT NULL DEFAULT '',
+    created_at timestamp NOT NULL DEFAULT now()
+  )`,
   sql`CREATE TABLE IF NOT EXISTS admin_kv (
     key text PRIMARY KEY,
     value jsonb NOT NULL,

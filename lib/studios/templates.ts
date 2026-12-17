@@ -15,6 +15,7 @@ export const STATUS_LABELS: Record<StudioStatus, string> = {
 };
 
 export const INTEREST_LABELS: Record<string, string> = {
+  meeting: "Quiere reunión",
   high: "Interés alto",
   medium: "Interés medio",
   low: "Interés bajo",

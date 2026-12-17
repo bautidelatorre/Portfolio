@@ -167,6 +167,8 @@ export const studios = pgTable("studios", {
   interest: text("interest").notNull().default(""),
   interestSummary: text("interest_summary").notNull().default(""),
   interestCheckedAt: timestamp("interest_checked_at"),
+  // Meeting date/time the studio proposed in its last reply (ISO), if any.
+  proposedMeeting: text("proposed_meeting").notNull().default(""),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
@@ -187,6 +189,20 @@ export const studioMessages = pgTable("studio_messages", {
 });
 
 export type StudioMessageRow = typeof studioMessages.$inferSelect;
+
+// Meetings scheduled with studios (CRM calendar).
+export const meetings = pgTable("meetings", {
+  id: serial("id").primaryKey(),
+  studioId: integer("studio_id"),
+  title: text("title").notNull(),
+  startsAt: timestamp("starts_at").notNull(),
+  durationMin: integer("duration_min").notNull().default(30),
+  link: text("link").notNull().default(""),
+  notes: text("notes").notNull().default(""),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export type MeetingRow = typeof meetings.$inferSelect;
 
 // Small admin key/value store (Gmail connection, CRM goals).
 export const adminKv = pgTable("admin_kv", {

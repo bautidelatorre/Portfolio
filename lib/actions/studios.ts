@@ -1,9 +1,16 @@
 "use server";
 
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, gte } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { studioMessages, studios, type StudioMessageRow, type StudioRow } from "@/lib/db/schema";
+import {
+  meetings,
+  studioMessages,
+  studios,
+  type MeetingRow,
+  type StudioMessageRow,
+  type StudioRow,
+} from "@/lib/db/schema";
 import { auth } from "@/lib/auth";
 import { STUDIO_SEED } from "@/lib/studios/seed";
 import { ensureCrmTables as ensureTable } from "@/lib/crm/setup";
@@ -118,6 +125,7 @@ export async function setStudioInterest(id: number, interest: string): Promise<R
 export type CrmData = {
   studios: StudioRow[];
   messages: StudioMessageRow[];
+  meetings: MeetingRow[];
   goals: CrmGoals;
   gmail: { email: string; connectedAt: string; canSend: boolean } | null;
   lastSync: string | null;
@@ -128,9 +136,10 @@ export type CrmData = {
 export async function getCrmData(): Promise<CrmData> {
   await requireAdmin();
   await ensureTable();
-  const [studioRows, messages, goals, connection, lastSync] = await Promise.all([
+  const [studioRows, messages, meetingRows, goals, connection, lastSync] = await Promise.all([
     db.select().from(studios).orderBy(asc(studios.priority), asc(studios.name)),
     db.select().from(studioMessages),
+    db.select().from(meetings).orderBy(asc(meetings.startsAt)),
     getGoals(),
     getGmailConnection(),
     kvGet<string>("gmail_last_sync"),
@@ -138,6 +147,7 @@ export async function getCrmData(): Promise<CrmData> {
   return {
     studios: studioRows,
     messages,
+    meetings: meetingRows,
     goals,
     gmail: connection
       ? { email: connection.email, connectedAt: connection.connectedAt, canSend: canSend(connection) }
@@ -226,4 +236,113 @@ export async function sendStudioEmail(
       })
       .where(eq(studios.id, id));
   });
+}
+
+export type MeetingInput = {
+  studioId: number | null;
+  title: string;
+  startsAt: string; // ISO
+  durationMin: number;
+  link: string;
+  notes: string;
+};
+
+export async function createMeeting(input: MeetingInput): Promise<Result> {
+  const startsAt = new Date(input.startsAt);
+  if (!input.title.trim() || Number.isNaN(startsAt.getTime())) {
+    return { error: "Falta el título o la fecha de la reunión." };
+  }
+  return run(async () => {
+    await db.insert(meetings).values({
+      studioId: input.studioId,
+      title: input.title.trim(),
+      startsAt,
+      durationMin: Math.max(5, Math.round(input.durationMin) || 30),
+      link: input.link.trim(),
+      notes: input.notes.trim(),
+    });
+    if (input.studioId) {
+      // The proposal has been handled.
+      await db
+        .update(studios)
+        .set({ proposedMeeting: "", updatedAt: new Date() })
+        .where(eq(studios.id, input.studioId));
+    }
+  });
+}
+
+export async function deleteMeeting(id: number): Promise<Result> {
+  return run(() => db.delete(meetings).where(eq(meetings.id, id)));
+}
+
+export type CrmNotification = {
+  id: string;
+  kind: "meeting" | "reply" | "schedule";
+  title: string;
+  detail: string;
+  href: string;
+  at: string;
+};
+
+// For the bell in the admin header: today's and tomorrow's meetings, studios
+// that asked for a meeting, and replies waiting for an answer.
+export async function getNotifications(): Promise<CrmNotification[]> {
+  try {
+    await requireAdmin();
+    await ensureTable();
+    const now = Date.now();
+    const [meetingRows, studioRows, messages] = await Promise.all([
+      db.select().from(meetings).where(gte(meetings.startsAt, new Date(now - 2 * 3_600_000))),
+      db.select().from(studios),
+      db.select().from(studioMessages),
+    ]);
+    const names = new Map(studioRows.map((s) => [s.id, s.name]));
+    const out: CrmNotification[] = [];
+    for (const m of meetingRows) {
+      const t = new Date(m.startsAt).getTime();
+      if (t - now > 36 * 3_600_000) continue;
+      out.push({
+        id: `m${m.id}`,
+        kind: "meeting",
+        title: m.title,
+        detail: `${m.studioId ? names.get(m.studioId) ?? "" : ""}`,
+        href: "/admin/studios?tab=calendario",
+        at: new Date(m.startsAt).toISOString(),
+      });
+    }
+    const upcoming = new Set(meetingRows.map((m) => m.studioId));
+    const lastBy = new Map<number, StudioMessageRow>();
+    for (const msg of messages) {
+      const prev = lastBy.get(msg.studioId);
+      if (!prev || new Date(msg.sentAt) > new Date(prev.sentAt)) lastBy.set(msg.studioId, msg);
+    }
+    for (const s of studioRows) {
+      if (s.status === "discarded") continue;
+      if (s.interest === "meeting" && !upcoming.has(s.id)) {
+        out.push({
+          id: `s${s.id}`,
+          kind: "schedule",
+          title: `${s.name} quiere una reunión`,
+          detail: s.interestSummary,
+          href: `/admin/studios?tab=calendario&new=${s.id}`,
+          at: (lastBy.get(s.id)?.sentAt ?? s.updatedAt).toISOString(),
+        });
+      }
+      const last = lastBy.get(s.id);
+      if (last?.direction === "in") {
+        out.push({
+          id: `r${s.id}`,
+          kind: "reply",
+          title: `${s.name} te escribió`,
+          detail: last.snippet.slice(0, 100),
+          href: `/admin/studios?tab=estudios&studio=${s.id}#studio-${s.id}`,
+          at: new Date(last.sentAt).toISOString(),
+        });
+      }
+    }
+    const order = { meeting: 0, schedule: 1, reply: 2 } as const;
+    return out.sort((a, b) => order[a.kind] - order[b.kind] || a.at.localeCompare(b.at));
+  } catch {
+    return [];
+  }
 }

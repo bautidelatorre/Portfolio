@@ -30,6 +30,7 @@ export function worst(levels: Urgency[]): Urgency {
 }
 
 const INTEREST_STYLE: Record<string, string> = {
+  meeting: "bg-violet-600 text-white",
   high: "bg-emerald-600 text-white",
   medium: "bg-sky-100 text-sky-800",
   low: "bg-black/5 text-muted",

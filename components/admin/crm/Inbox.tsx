@@ -37,16 +37,30 @@ export function Inbox({ messages, studios }: { messages: StudioMessageRow[]; stu
               </div>
               <p className="truncate">{m.subject || "(sin asunto)"}</p>
               {m.snippet && <p className="line-clamp-2 text-muted">{m.snippet}</p>}
-              {m.threadId && (
-                <a
-                  href={`https://mail.google.com/mail/u/0/#all/${m.threadId}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-1 inline-block text-xs underline"
-                >
-                  Abrir en Gmail
-                </a>
-              )}
+              <div className="mt-1 flex flex-wrap gap-3 text-xs">
+                {m.threadId && (
+                  <a
+                    href={`https://mail.google.com/mail/u/0/#all/${m.threadId}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline"
+                  >
+                    Abrir en Gmail
+                  </a>
+                )}
+                {inbound && studio && (
+                  <a
+                    href={`/admin/studios?tab=calendario&new=${studio.id}`}
+                    className={
+                      studio.interest === "meeting"
+                        ? "rounded-full bg-violet-600 px-2.5 py-0.5 font-medium text-white"
+                        : "underline"
+                    }
+                  >
+                    Agendar reunión
+                  </a>
+                )}
+              </div>
             </div>
           </li>
         );

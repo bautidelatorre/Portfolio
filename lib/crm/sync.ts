@@ -12,7 +12,7 @@ import {
   stripQuoted,
   type GmailMessage,
 } from "./gmail";
-import { classifyInterest } from "./interest";
+import { classifyInterest, INTEREST_VERSION } from "./interest";
 import { kvGet, kvSet } from "./kv";
 import { ensureCrmTables } from "./setup";
 
@@ -162,6 +162,9 @@ export async function syncGmail({ force = false } = {}): Promise<SyncResult> {
     await db.insert(studioMessages).values(inserts).onConflictDoNothing();
   }
 
+  // When the interest rules change, classify every last reply again.
+  const reclassify = (await kvGet<string>("interest_version")) !== INTEREST_VERSION;
+
   // Update each studio's stage from its conversation.
   let classified = 0;
   for (const studio of all) {
@@ -184,15 +187,18 @@ export async function syncGmail({ force = false } = {}): Promise<SyncResult> {
     if (
       lastIn &&
       process.env.ANTHROPIC_API_KEY &&
-      (!studio.interestCheckedAt || lastIn.sentAt > studio.interestCheckedAt)
+      (reclassify || !studio.interestCheckedAt || lastIn.sentAt > studio.interestCheckedAt)
     ) {
       try {
         const full = await gmailGet<GmailMessage>(token, `messages/${lastIn.id}`);
         const text = stripQuoted(plainText(full.payload)) || lastIn.snippet;
-        const result = await classifyInterest(studio.name, text);
+        const result = await classifyInterest(studio.name, text, lastIn.sentAt);
         if (result) {
           update.interest = result.interest;
           update.interestSummary = result.summary;
+          const proposed = result.proposedMeeting ? new Date(result.proposedMeeting) : null;
+          update.proposedMeeting =
+            proposed && !Number.isNaN(proposed.getTime()) ? proposed.toISOString() : "";
           update.interestCheckedAt = new Date();
           classified++;
         }
@@ -209,6 +215,7 @@ export async function syncGmail({ force = false } = {}): Promise<SyncResult> {
     }
   }
 
+  if (reclassify && process.env.ANTHROPIC_API_KEY) await kvSet("interest_version", INTEREST_VERSION);
   await kvSet("gmail_last_sync", now);
   return { connected: true, newMessages: inserts.length, classified, lastSync: now };
 }
