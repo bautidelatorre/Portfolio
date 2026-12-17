@@ -1,6 +1,8 @@
 // Projects from Bauti's Behance, imported into the database from /admin with
 // the "Cargar proyectos de Behance" button (only if their slug does not exist
-// yet). Images are hotlinked from Behance's CDN, like the other projects.
+// yet). Images are hotlinked from Behance's CDN, like the other projects,
+// except Nixus, whose Behance layout (text + collages) is rebuilt as stacked
+// slices in /public/projects/nixus.
 // After importing, they are edited from /admin like any other project.
 
 import type { ProjectImage } from "@/lib/types";
@@ -12,6 +14,9 @@ export type BundledProject = {
   tags: string[];
   images: ProjectImage[];
   externalUrl: string;
+  // If a project with this slug already exists and its first image is one of
+  // these, /admin offers to replace its images with the current ones.
+  legacyCoverUrls?: string[];
 };
 
 export const BUNDLED_PROJECTS: BundledProject[] = [
@@ -95,26 +100,41 @@ export const BUNDLED_PROJECTS: BundledProject[] = [
     tags: ["Product Rendering", "CGI"],
     externalUrl: "https://www.behance.net/gallery/259093967/Nixus-Bottle-Ball-Charger-Renders",
     images: [
-      { url: "https://mir-s3-cdn-cf.behance.net/project_modules/max_3840_webp/5c626e259093967.6b089cd32e86c.png", alt: "NIXUS One renders" },
-      { url: "https://mir-s3-cdn-cf.behance.net/project_modules/fs_webp/f1fb95259093967.6b089cd32e515.png", alt: "NIXUS One renders" },
-      { url: "https://mir-s3-cdn-cf.behance.net/project_modules/max_1200_webp/953a33259093967.6b089cd131737.png", alt: "NIXUS One renders" },
-      { url: "https://mir-s3-cdn-cf.behance.net/project_modules/max_1200_webp/d75aa9259093967.6b089cd131fc4.png", alt: "NIXUS One renders" },
-      { url: "https://mir-s3-cdn-cf.behance.net/project_modules/max_3840_webp/bf94c2259093967.6b089cd32ebb3.png", alt: "NIXUS One renders" },
-      { url: "https://mir-s3-cdn-cf.behance.net/project_modules/max_1200_webp/4eabbd259093967.6b089cd18cb7f.png", alt: "NIXUS One renders" },
-      { url: "https://mir-s3-cdn-cf.behance.net/project_modules/max_1200_webp/a8f845259093967.6b089cd18c626.png", alt: "NIXUS One renders" },
-      { url: "https://mir-s3-cdn-cf.behance.net/project_modules/max_3840_webp/305e85259093967.6b089cd1df850.png", alt: "NIXUS One renders" },
-      { url: "https://mir-s3-cdn-cf.behance.net/project_modules/max_3840_webp/665289259093967.6b089cd32eefa.png", alt: "NIXUS One renders" },
-      { url: "https://mir-s3-cdn-cf.behance.net/project_modules/max_1200_webp/331376259093967.6b089cd241981.png", alt: "NIXUS One renders" },
-      { url: "https://mir-s3-cdn-cf.behance.net/project_modules/max_1200_webp/c3af9e259093967.6b089cd24268c.png", alt: "NIXUS One renders" },
-      { url: "https://mir-s3-cdn-cf.behance.net/project_modules/max_1200_webp/f1e1e7259093967.6b089cd241d7e.png", alt: "NIXUS One renders" },
-      { url: "https://mir-s3-cdn-cf.behance.net/project_modules/disp_webp/565001259093967.6b089cd2a4a92.png", alt: "NIXUS One renders" },
-      { url: "https://mir-s3-cdn-cf.behance.net/project_modules/disp_webp/49c021259093967.6b089cd2a4243.png", alt: "NIXUS One renders" },
-      { url: "https://mir-s3-cdn-cf.behance.net/project_modules/disp_webp/f7e6fc259093967.6b089cd2a460c.png", alt: "NIXUS One renders" },
-      { url: "https://mir-s3-cdn-cf.behance.net/project_modules/disp_webp/972ffb259093967.6b089cd2a4db5.png", alt: "NIXUS One renders" },
+      { url: "https://mir-s3-cdn-cf.behance.net/project_modules/max_3840_webp/5c626e259093967.6b089cd32e86c.png", alt: "Cover (carousel only)" },
+      { url: "/projects/nixus/01.webp", alt: "Tennis balls" },
+      { url: "/projects/nixus/02.webp", alt: "NIXUS One — intro" },
+      { url: "/projects/nixus/03.webp", alt: "Opening up to reveal the ball" },
+      { url: "/projects/nixus/04.webp", alt: "Off-white and gravel red" },
+      { url: "/projects/nixus/05.webp", alt: "Two sizes" },
+      { url: "/projects/nixus/06.webp", alt: "Display and cap detail" },
+      { url: "/projects/nixus/07.webp", alt: "Cap details" },
+      { url: "/projects/nixus/08.webp", alt: "How it works" },
+      { url: "/projects/nixus/09.webp", alt: "Floating in a clean studio" },
+      { url: "/projects/nixus/10.webp", alt: "Glowing at night" },
+      { url: "/projects/nixus/11.webp", alt: "Built for night play" },
+      { url: "/projects/nixus/12.webp", alt: "Display modes" },
+      { url: "/projects/nixus/13.webp", alt: "Different display modes" },
+      { url: "/projects/nixus/14.webp", alt: "Details" },
+      { url: "/projects/nixus/15.webp", alt: "Thank you" },
+    ],
+    // Earlier version (one Behance module per image); /admin offers to update it.
+    legacyCoverUrls: [
+      "https://mir-s3-cdn-cf.behance.net/project_modules/max_3840_webp/5c626e259093967.6b089cd32e86c.png",
     ],
   },
 ];
 
 // On Vercel preview deployments, show bundled projects that are not in the
 // database yet, so they can be reviewed before importing them in production.
+export function isLegacyVersion(
+  bundled: BundledProject,
+  images: ProjectImage[]
+): boolean {
+  if (!bundled.legacyCoverUrls || images.length === 0) return false;
+  return (
+    bundled.legacyCoverUrls.includes(images[0].url) &&
+    images.every((im) => im.url.includes("mir-s3-cdn-cf.behance.net"))
+  );
+}
+
 export const SHOW_BUNDLED_PREVIEW = process.env.VERCEL_ENV === "preview";

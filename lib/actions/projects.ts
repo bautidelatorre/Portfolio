@@ -112,31 +112,42 @@ export async function reorderProjects(orderedIds: number[]): Promise<{ error?: s
   }
 }
 
-export async function importBundledProjects(): Promise<{ added: number; error?: string }> {
+export async function importBundledProjects(): Promise<{ added: number; updated: number; error?: string }> {
   try {
     await requireAdmin();
-    const { BUNDLED_PROJECTS } = await import("@/lib/behance-imports");
+    const { BUNDLED_PROJECTS, isLegacyVersion } = await import("@/lib/behance-imports");
     const rows = await getProjectRows();
-    const existing = new Set(rows.map((r) => r.slug));
-    const pending = BUNDLED_PROJECTS.filter((p) => !existing.has(p.slug));
-    if (pending.length === 0) return { added: 0 };
-    const maxOrder = rows.reduce((m, r) => Math.max(m, r.sortOrder), -1);
-    await db.insert(projects).values(
-      pending.map((p, i) => ({
-        title: p.title,
-        slug: p.slug,
-        description: p.description,
-        tags: p.tags,
-        images: p.images,
-        externalUrl: p.externalUrl,
-        featured: false,
-        sortOrder: maxOrder + 1 + i,
-      }))
-    );
+    const bySlug = new Map(rows.map((r) => [r.slug, r]));
+    const pending = BUNDLED_PROJECTS.filter((p) => !bySlug.has(p.slug));
+    const outdated = BUNDLED_PROJECTS.filter((p) => {
+      const row = bySlug.get(p.slug);
+      return row ? isLegacyVersion(p, row.images) : false;
+    });
+    if (pending.length > 0) {
+      const maxOrder = rows.reduce((m, r) => Math.max(m, r.sortOrder), -1);
+      await db.insert(projects).values(
+        pending.map((p, i) => ({
+          title: p.title,
+          slug: p.slug,
+          description: p.description,
+          tags: p.tags,
+          images: p.images,
+          externalUrl: p.externalUrl,
+          featured: false,
+          sortOrder: maxOrder + 1 + i,
+        }))
+      );
+    }
+    for (const p of outdated) {
+      await db
+        .update(projects)
+        .set({ images: p.images, updatedAt: new Date() })
+        .where(eq(projects.slug, p.slug));
+    }
     revalidatePath("/");
     revalidatePath("/admin");
-    return { added: pending.length };
+    return { added: pending.length, updated: outdated.length };
   } catch (err) {
-    return { added: 0, error: (err as Error).message };
+    return { added: 0, updated: 0, error: (err as Error).message };
   }
 }

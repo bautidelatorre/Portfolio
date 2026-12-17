@@ -2,12 +2,16 @@ import Link from "next/link";
 import { getProjectRows } from "@/lib/actions/projects";
 import { ProjectTable } from "@/components/admin/ProjectTable";
 import { ImportBundledProjects } from "@/components/admin/ImportBundledProjects";
-import { BUNDLED_PROJECTS, SHOW_BUNDLED_PREVIEW } from "@/lib/behance-imports";
+import { BUNDLED_PROJECTS, SHOW_BUNDLED_PREVIEW, isLegacyVersion } from "@/lib/behance-imports";
 
 export default async function AdminDashboard() {
   const projects = await getProjectRows();
-  const slugs = new Set(projects.map((p) => p.slug));
-  const pendingTitles = BUNDLED_PROJECTS.filter((p) => !slugs.has(p.slug)).map((p) => p.title);
+  const bySlug = new Map(projects.map((p) => [p.slug, p]));
+  const pendingTitles = BUNDLED_PROJECTS.filter((p) => !bySlug.has(p.slug)).map((p) => p.title);
+  const outdatedTitles = BUNDLED_PROJECTS.filter((p) => {
+    const row = bySlug.get(p.slug);
+    return row ? isLegacyVersion(p, row.images) : false;
+  }).map((p) => p.title);
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -20,7 +24,11 @@ export default async function AdminDashboard() {
           Agregar proyecto
         </Link>
       </div>
-      <ImportBundledProjects pendingTitles={pendingTitles} disabled={SHOW_BUNDLED_PREVIEW} />
+      <ImportBundledProjects
+        pendingTitles={pendingTitles}
+        outdatedTitles={outdatedTitles}
+        disabled={SHOW_BUNDLED_PREVIEW}
+      />
       <div className="mt-6">
         <ProjectTable key={projects.map((p) => p.id).join(",")} projects={projects} />
       </div>

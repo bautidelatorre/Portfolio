@@ -24,7 +24,11 @@ export function ProjectGallery({ projects }: { projects: Project[] }) {
 function Gallery({ project, onClose }: { project: Project; onClose: () => void }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
-  const images = project.images.filter((im) => im.url);
+  // An image whose alt starts with "Cover (carousel only)" is used as the home
+  // carousel cover but left out of the project view.
+  const images = project.images.filter(
+    (im) => im.url && !im.alt.startsWith("Cover (carousel only)")
+  );
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
