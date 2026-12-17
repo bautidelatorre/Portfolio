@@ -163,8 +163,34 @@ export const studios = pgTable("studios", {
   status: text("status").notNull().default("pending"),
   notes: text("notes").notNull().default(""),
   lastContactAt: timestamp("last_contact_at"),
+  // CRM: interest detected from their replies (high | medium | low | none)
+  interest: text("interest").notNull().default(""),
+  interestSummary: text("interest_summary").notNull().default(""),
+  interestCheckedAt: timestamp("interest_checked_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
 export type StudioRow = typeof studios.$inferSelect;
+
+// Emails exchanged with each studio, synced from Gmail (or logged by hand
+// for contact forms). direction: "out" = sent by Bauti, "in" = from the studio.
+export const studioMessages = pgTable("studio_messages", {
+  id: text("id").primaryKey(),
+  studioId: integer("studio_id").notNull(),
+  direction: text("direction").notNull(),
+  sentAt: timestamp("sent_at").notNull(),
+  subject: text("subject").notNull().default(""),
+  snippet: text("snippet").notNull().default(""),
+  threadId: text("thread_id").notNull().default(""),
+  counterpart: text("counterpart").notNull().default(""),
+});
+
+export type StudioMessageRow = typeof studioMessages.$inferSelect;
+
+// Small admin key/value store (Gmail connection, CRM goals).
+export const adminKv = pgTable("admin_kv", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});

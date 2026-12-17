@@ -1,16 +1,102 @@
-import { getStudios } from "@/lib/actions/studios";
+import Link from "next/link";
+import { headers } from "next/headers";
+import { getCrmData } from "@/lib/actions/studios";
+import { buildMissions, buildScore, buildStates } from "@/lib/crm/metrics";
 import { StudiosManager } from "@/components/admin/StudiosManager";
+import { Dashboard } from "@/components/admin/crm/Dashboard";
+import { Pipeline } from "@/components/admin/crm/Pipeline";
+import { Inbox } from "@/components/admin/crm/Inbox";
+import { Settings } from "@/components/admin/crm/Settings";
+import { LiveSync } from "@/components/admin/crm/LiveSync";
 
-export default async function StudiosPage() {
-  const studios = await getStudios();
+const TABS = [
+  { id: "panel", label: "Panel" },
+  { id: "pipeline", label: "Pipeline" },
+  { id: "bandeja", label: "Bandeja" },
+  { id: "estudios", label: "Estudios" },
+  { id: "ajustes", label: "Ajustes" },
+] as const;
+
+export default async function StudiosPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const tabParam = typeof params.tab === "string" ? params.tab : "panel";
+  const tab = TABS.some((t) => t.id === tabParam) ? tabParam : "panel";
+  const openId = typeof params.studio === "string" ? Number(params.studio) : undefined;
+  const notice = typeof params.gmail === "string" ? params.gmail : null;
+
+  const data = await getCrmData();
+  const now = data.now;
+  const states = buildStates(data.studios, data.messages, data.goals, now);
+  const missions = buildMissions(states, data.goals, now);
+  const score = buildScore(states, data.messages, data.goals, now);
+  const badges: Record<string, number> = {
+    panel: missions.reply.length + missions.followUp.length + Math.max(missions.send.goal - missions.send.done, 0),
+    bandeja: missions.reply.length,
+  };
+
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
+  const proto = h.get("x-forwarded-proto") ?? "https";
+  const callbackUrl = `${proto}://${host}/api/gmail/callback`;
+
   return (
-    <div className="mx-auto max-w-5xl">
-      <h1 className="text-2xl font-semibold">Estudios para contactar</h1>
-      <p className="mt-1 text-sm text-muted">
-        Registro de estudios a los que ofrecerles tus servicios, con el mail ya armado en
-        español o inglés según el estudio.
-      </p>
-      <StudiosManager studios={studios} />
+    <div className="mx-auto max-w-6xl">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">CRM de estudios</h1>
+          <p className="mt-1 text-sm text-muted">
+            {new Date(now).toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" })}
+          </p>
+        </div>
+        <LiveSync connected={!!data.gmail} lastSync={data.lastSync} />
+      </div>
+
+      {!data.gmail && tab !== "ajustes" && (
+        <Link
+          href="/admin/studios?tab=ajustes"
+          className="mt-4 block rounded-xl border border-yellow-300 bg-yellow-50 p-3 text-sm text-yellow-900"
+        >
+          Gmail todavía no está conectado: las misiones se calculan solo con lo que marques a mano. Conectalo en
+          Ajustes →
+        </Link>
+      )}
+
+      <nav className="mt-5 flex gap-1 overflow-x-auto border-b border-border text-sm">
+        {TABS.map((t) => (
+          <Link
+            key={t.id}
+            href={`/admin/studios?tab=${t.id}`}
+            className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-2.5 whitespace-nowrap ${
+              tab === t.id ? "border-foreground font-medium" : "border-transparent text-muted hover:text-foreground"
+            }`}
+          >
+            {t.label}
+            {badges[t.id] ? (
+              <span className="rounded-full bg-red-600 px-1.5 text-[11px] leading-5 text-white">{badges[t.id]}</span>
+            ) : null}
+          </Link>
+        ))}
+      </nav>
+
+      <div className="mt-6">
+        {tab === "panel" && <Dashboard missions={missions} score={score} />}
+        {tab === "pipeline" && <Pipeline states={states} />}
+        {tab === "bandeja" && <Inbox messages={data.messages} studios={data.studios} />}
+        {tab === "estudios" && <StudiosManager studios={data.studios} openId={openId} />}
+        {tab === "ajustes" && (
+          <Settings
+            gmail={data.gmail}
+            goals={data.goals}
+            hasAi={data.hasAi}
+            notice={notice}
+            callbackUrl={callbackUrl}
+          />
+        )}
+      </div>
     </div>
   );
 }

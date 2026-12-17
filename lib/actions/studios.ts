@@ -1,45 +1,19 @@
 "use server";
 
-import { asc, eq, sql } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { studios, type StudioRow } from "@/lib/db/schema";
+import { studioMessages, studios, type StudioMessageRow, type StudioRow } from "@/lib/db/schema";
 import { auth } from "@/lib/auth";
 import { STUDIO_SEED } from "@/lib/studios/seed";
+import { ensureCrmTables as ensureTable } from "@/lib/crm/setup";
+import { getGoals, kvGet, kvSet, type CrmGoals } from "@/lib/crm/kv";
+import { disconnectGmail, getGmailConnection } from "@/lib/crm/gmail";
+import { syncGmail, type SyncResult } from "@/lib/crm/sync";
 
 async function requireAdmin() {
   const session = await auth();
   if (!session) throw new Error("Not authorized");
-}
-
-// The table is created here on first use, since migrations are not run
-// automatically on deploy.
-let tableReady: Promise<unknown> | null = null;
-function ensureTable() {
-  tableReady ??= db
-    .execute(
-      sql`CREATE TABLE IF NOT EXISTS studios (
-        id serial PRIMARY KEY,
-        name text NOT NULL,
-        location text NOT NULL DEFAULT '',
-        language text NOT NULL DEFAULT 'en',
-        priority integer NOT NULL DEFAULT 2,
-        services text NOT NULL DEFAULT '',
-        what_they_do text NOT NULL DEFAULT '',
-        offer_note text NOT NULL DEFAULT '',
-        contact text NOT NULL DEFAULT '',
-        status text NOT NULL DEFAULT 'pending',
-        notes text NOT NULL DEFAULT '',
-        last_contact_at timestamp,
-        created_at timestamp NOT NULL DEFAULT now(),
-        updated_at timestamp NOT NULL DEFAULT now()
-      )`
-    )
-    .catch((err) => {
-      tableReady = null;
-      throw err;
-    });
-  return tableReady;
 }
 
 export type StudioInput = {
@@ -105,20 +79,102 @@ export async function updateStudio(id: number, input: StudioInput): Promise<Resu
 }
 
 export async function setStudioStatus(id: number, status: string): Promise<Result> {
-  return run(() =>
-    db
+  return run(async () => {
+    await db
       .update(studios)
       .set({
         status,
         updatedAt: new Date(),
         ...(status === "sent" ? { lastContactAt: new Date() } : {}),
       })
-      .where(eq(studios.id, id))
+      .where(eq(studios.id, id));
+    // Contact forms don't go through Gmail: log the send by hand.
+    if (status === "sent") await logManualSend(id);
+  });
+}
+
+async function logManualSend(studioId: number) {
+  const now = new Date();
+  await db
+    .insert(studioMessages)
+    .values({
+      id: `manual-${studioId}-${now.getTime()}`,
+      studioId,
+      direction: "out",
+      sentAt: now,
+      subject: "Marcado como enviado a mano",
+      snippet: "",
+    })
+    .onConflictDoNothing();
+}
+
+export async function setStudioInterest(id: number, interest: string): Promise<Result> {
+  return run(() =>
+    db.update(studios).set({ interest, updatedAt: new Date() }).where(eq(studios.id, id))
   );
 }
 
+export type CrmData = {
+  studios: StudioRow[];
+  messages: StudioMessageRow[];
+  goals: CrmGoals;
+  gmail: { email: string; connectedAt: string } | null;
+  lastSync: string | null;
+  hasAi: boolean;
+  now: number;
+};
+
+export async function getCrmData(): Promise<CrmData> {
+  await requireAdmin();
+  await ensureTable();
+  const [studioRows, messages, goals, connection, lastSync] = await Promise.all([
+    db.select().from(studios).orderBy(asc(studios.priority), asc(studios.name)),
+    db.select().from(studioMessages),
+    getGoals(),
+    getGmailConnection(),
+    kvGet<string>("gmail_last_sync"),
+  ]);
+  return {
+    studios: studioRows,
+    messages,
+    goals,
+    gmail: connection ? { email: connection.email, connectedAt: connection.connectedAt } : null,
+    lastSync,
+    hasAi: !!process.env.ANTHROPIC_API_KEY,
+    now: Date.now(),
+  };
+}
+
+export async function syncNow(force = false): Promise<SyncResult> {
+  try {
+    await requireAdmin();
+    const result = await syncGmail({ force });
+    if (!result.skipped) revalidatePath("/admin/studios");
+    return result;
+  } catch (err) {
+    return { connected: true, error: (err as Error).message };
+  }
+}
+
+export async function saveGoals(goals: CrmGoals): Promise<Result> {
+  return run(() =>
+    kvSet("crm_goals", {
+      dailyNewEmails: Math.max(0, Math.round(goals.dailyNewEmails)),
+      replyWithinHours: Math.max(1, Math.round(goals.replyWithinHours)),
+      followUpAfterDays: Math.max(1, Math.round(goals.followUpAfterDays)),
+    })
+  );
+}
+
+export async function disconnectGmailAction(): Promise<Result> {
+  return run(() => disconnectGmail());
+}
+
 export async function deleteStudio(id: number): Promise<Result> {
-  return run(() => db.delete(studios).where(eq(studios.id, id)));
+  return run(async () => {
+    await db.delete(studioMessages).where(eq(studioMessages.studioId, id));
+    await db.delete(studios).where(eq(studios.id, id));
+  });
 }
 
 export async function seedStudios(): Promise<Result> {

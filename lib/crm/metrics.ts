@@ -1,0 +1,242 @@
+// Pure CRM calculations: missions of the day, urgency colors and score.
+import type { StudioMessageRow, StudioRow } from "@/lib/db/schema";
+import type { CrmGoals } from "./kv";
+
+export type Urgency = "ok" | "soon" | "late" | "critical";
+
+export const URGENCY_LABELS: Record<Urgency, string> = {
+  ok: "A tiempo",
+  soon: "Pronto",
+  late: "Atrasado",
+  critical: "Urgente",
+};
+
+export type StudioState = {
+  studio: StudioRow;
+  lastIn: StudioMessageRow | null;
+  lastOut: StudioMessageRow | null;
+  firstOut: StudioMessageRow | null;
+  outsSinceReply: number;
+  needsReply: boolean;
+  awaitingThem: boolean;
+  waitingHours: number; // how long the current task has been waiting
+  urgency: Urgency;
+};
+
+export type MissionItem = { state: StudioState; detail: string };
+
+export type Missions = {
+  reply: MissionItem[];
+  followUp: MissionItem[];
+  send: { done: number; goal: number; urgency: Urgency; suggestions: MissionItem[] };
+  newReplies: MissionItem[];
+  attention: MissionItem[];
+};
+
+export type Score = {
+  total: number | null;
+  parts: { label: string; value: number | null; detail: string }[];
+  results: { contacted: number; replied: number; responseRate: number | null; interested: number; clients: number };
+};
+
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+const CLOSED = new Set(["discarded", "client"]);
+
+function level(value: number, steps: [number, number, number]): Urgency {
+  if (value < steps[0]) return "ok";
+  if (value < steps[1]) return "soon";
+  if (value < steps[2]) return "late";
+  return "critical";
+}
+
+export function formatWait(hours: number) {
+  if (hours < 1) return "hace menos de 1 h";
+  if (hours < 48) return `hace ${Math.round(hours)} h`;
+  return `hace ${Math.round(hours / 24)} días`;
+}
+
+export function buildStates(
+  studios: StudioRow[],
+  messages: StudioMessageRow[],
+  goals: CrmGoals,
+  now = Date.now()
+): StudioState[] {
+  const byStudio = new Map<number, StudioMessageRow[]>();
+  for (const m of messages) {
+    const list = byStudio.get(m.studioId) ?? [];
+    list.push(m);
+    byStudio.set(m.studioId, list);
+  }
+  return studios.map((studio) => {
+    const list = (byStudio.get(studio.id) ?? []).sort(
+      (a, b) => new Date(b.sentAt).getTime() - new Date(a.sentAt).getTime()
+    );
+    const lastIn = list.find((m) => m.direction === "in") ?? null;
+    const lastOut = list.find((m) => m.direction === "out") ?? null;
+    const outs = list.filter((m) => m.direction === "out");
+    const firstOut = outs[outs.length - 1] ?? null;
+    const t = (m: StudioMessageRow | null) => (m ? new Date(m.sentAt).getTime() : 0);
+    const outsSinceReply = outs.filter((m) => t(m) > t(lastIn)).length;
+    const closed = studio.status === "discarded";
+    const needsReply = !closed && !!lastIn && t(lastIn) > t(lastOut);
+    const awaitingThem =
+      !CLOSED.has(studio.status) && studio.status !== "no_reply" && !!lastOut && t(lastOut) > t(lastIn);
+
+    let waitingHours = 0;
+    let urgency: Urgency = "ok";
+    if (needsReply) {
+      waitingHours = (now - t(lastIn)) / HOUR;
+      const r = goals.replyWithinHours;
+      urgency = level(waitingHours, [r / 2, r, r * 2]);
+    } else if (awaitingThem) {
+      waitingHours = (now - t(lastOut)) / HOUR;
+      const f = goals.followUpAfterDays * 24;
+      urgency = level(waitingHours, [f, f + 72, f + 168]);
+    } else if (studio.status === "pending" && !lastOut) {
+      waitingHours = (now - new Date(studio.createdAt).getTime()) / HOUR;
+      urgency = level(waitingHours, [72, 168, 336]);
+    }
+    return { studio, lastIn, lastOut, firstOut, outsSinceReply, needsReply, awaitingThem, waitingHours, urgency };
+  });
+}
+
+const INTEREST_RANK: Record<string, number> = { high: 3, medium: 2, low: 1, none: 0, "": 1 };
+
+export function buildMissions(states: StudioState[], goals: CrmGoals, now = Date.now()): Missions {
+  const startOfDay = new Date(now);
+  startOfDay.setHours(0, 0, 0, 0);
+
+  const reply = states
+    .filter((s) => s.needsReply)
+    .sort((a, b) => b.waitingHours - a.waitingHours)
+    .map((state) => ({ state, detail: `Te escribió ${formatWait(state.waitingHours)}` }));
+
+  const followUp = states
+    .filter((s) => s.awaitingThem && s.waitingHours >= goals.followUpAfterDays * 24)
+    .sort((a, b) => b.waitingHours - a.waitingHours)
+    .map((state) => ({
+      state,
+      detail:
+        state.outsSinceReply >= 3
+          ? `Sin respuesta tras ${state.outsSinceReply} mails: ¿pasarlo a "Sin respuesta"?`
+          : `Último mail ${formatWait(state.waitingHours)}, sin respuesta`,
+    }));
+
+  const done = states.filter(
+    (s) => s.firstOut && new Date(s.firstOut.sentAt).getTime() >= startOfDay.getTime()
+  ).length;
+  const goal = goals.dailyNewEmails;
+  const hourOfDay = (now - startOfDay.getTime()) / HOUR;
+  const ratio = goal > 0 ? done / goal : 1;
+  const sendUrgency: Urgency =
+    ratio >= 1 ? "ok" : hourOfDay < 12 ? "soon" : hourOfDay < 18 ? "late" : "critical";
+  const suggestions = states
+    .filter((s) => s.studio.status === "pending" && !s.lastOut)
+    .sort((a, b) => a.studio.priority - b.studio.priority || b.waitingHours - a.waitingHours)
+    .slice(0, Math.max(goal - done, 0) + 2)
+    .map((state) => ({ state, detail: `Prioridad ${state.studio.priority} · en lista ${formatWait(state.waitingHours)}` }));
+
+  const newReplies = states
+    .filter((s) => s.lastIn && now - new Date(s.lastIn.sentAt).getTime() < 7 * DAY)
+    .sort((a, b) => new Date(b.lastIn!.sentAt).getTime() - new Date(a.lastIn!.sentAt).getTime())
+    .map((state) => ({
+      state,
+      detail: state.studio.interestSummary || state.lastIn!.snippet.slice(0, 140),
+    }));
+
+  const attention = states
+    .filter(
+      (s) =>
+        !CLOSED.has(s.studio.status) &&
+        (s.studio.interest === "high" || s.studio.interest === "medium") &&
+        (s.needsReply || s.awaitingThem)
+    )
+    .sort(
+      (a, b) =>
+        INTEREST_RANK[b.studio.interest]! - INTEREST_RANK[a.studio.interest]! ||
+        b.waitingHours - a.waitingHours
+    )
+    .map((state) => ({
+      state,
+      detail: state.needsReply
+        ? `Interesado y esperando tu respuesta (${formatWait(state.waitingHours)})`
+        : `Interesado: seguí la conversación`,
+    }));
+
+  return { reply, followUp, send: { done, goal, urgency: sendUrgency, suggestions }, newReplies, attention };
+}
+
+// How well tasks are being completed over the last 7 days, from 0 to 100.
+export function buildScore(
+  states: StudioState[],
+  messages: StudioMessageRow[],
+  goals: CrmGoals,
+  now = Date.now()
+): Score {
+  const weekAgo = now - 7 * DAY;
+  const replyWindow = goals.replyWithinHours * HOUR;
+
+  // 1. Replies on time: their messages from the last 7 days answered within the goal.
+  const sorted = [...messages].sort((a, b) => new Date(a.sentAt).getTime() - new Date(b.sentAt).getTime());
+  let onTime = 0;
+  let due = 0;
+  for (const m of sorted) {
+    const t = new Date(m.sentAt).getTime();
+    if (m.direction !== "in" || t < weekAgo) continue;
+    const answer = sorted.find(
+      (o) => o.studioId === m.studioId && o.direction === "out" && new Date(o.sentAt).getTime() > t
+    );
+    const answeredAt = answer ? new Date(answer.sentAt).getTime() : null;
+    if (answeredAt !== null && answeredAt - t <= replyWindow) {
+      onTime++;
+      due++;
+    } else if ((answeredAt ?? now) - t > replyWindow) {
+      due++;
+    }
+  }
+
+  // 2. New emails sent vs. the daily goal (over the days the CRM has existed, max 7).
+  const firstStudio = Math.min(...states.map((s) => new Date(s.studio.createdAt).getTime()), now);
+  const days = Math.min(7, Math.max(1, Math.ceil((now - Math.max(firstStudio, weekAgo)) / DAY)));
+  const sentWeek = states.filter((s) => s.firstOut && new Date(s.firstOut.sentAt).getTime() >= weekAgo).length;
+  const sendTarget = goals.dailyNewEmails * days;
+
+  // 3. Follow-ups: conversations waiting on them that are not overdue.
+  const waiting = states.filter((s) => s.awaitingThem);
+  const overdue = waiting.filter((s) => s.waitingHours >= goals.followUpAfterDays * 24).length;
+
+  const parts: Score["parts"] = [
+    {
+      label: "Respuestas a tiempo",
+      value: due > 0 ? onTime / due : null,
+      detail: due > 0 ? `${onTime} de ${due} contestados en menos de ${goals.replyWithinHours} h` : "Sin respuestas que contestar esta semana",
+    },
+    {
+      label: "Mails nuevos enviados",
+      value: sendTarget > 0 ? Math.min(1, sentWeek / sendTarget) : null,
+      detail: `${sentWeek} de ${sendTarget} (meta: ${goals.dailyNewEmails} por día)`,
+    },
+    {
+      label: "Seguimientos al día",
+      value: waiting.length > 0 ? 1 - overdue / waiting.length : null,
+      detail: waiting.length > 0 ? `${overdue} de ${waiting.length} esperando seguimiento` : "No hay conversaciones esperando",
+    },
+  ];
+  const values = parts.map((p) => p.value).filter((v): v is number => v !== null);
+  const total = values.length ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 100) : null;
+
+  const contacted = states.filter((s) => s.lastOut).length;
+  const replied = states.filter((s) => s.lastIn).length;
+  return {
+    total,
+    parts,
+    results: {
+      contacted,
+      replied,
+      responseRate: contacted > 0 ? replied / contacted : null,
+      interested: states.filter((s) => s.studio.interest === "high" || s.studio.interest === "medium").length,
+      clients: states.filter((s) => s.studio.status === "client").length,
+    },
+  };
+}

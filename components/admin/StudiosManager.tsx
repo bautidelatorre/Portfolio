@@ -7,11 +7,14 @@ import {
   createStudio,
   deleteStudio,
   seedStudios,
+  setStudioInterest,
   setStudioStatus,
   updateStudio,
   type StudioInput,
 } from "@/lib/actions/studios";
+import { InterestBadge } from "@/components/admin/crm/ui";
 import {
+  INTEREST_LABELS,
   STATUS_LABELS,
   SERVICE_LABELS,
   buildMessage,
@@ -23,6 +26,17 @@ import {
 } from "@/lib/studios/templates";
 
 const STATUSES = Object.keys(STATUS_LABELS) as StudioStatus[];
+
+function gmailQuery(contact: string) {
+  const c = contact.trim().toLowerCase().replace(/^formulario en\s+/, "");
+  if (!c) return null;
+  if (isEmail(c)) return c;
+  try {
+    return new URL(c.startsWith("http") ? c : `https://${c}`).hostname.replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+}
 
 const EMPTY: StudioInput = {
   name: "",
@@ -41,13 +55,14 @@ const STATUS_STYLES: Record<StudioStatus, string> = {
   pending: "bg-black/5 text-foreground",
   sent: "bg-blue-50 text-blue-700",
   replied: "bg-green-50 text-green-700",
+  client: "bg-emerald-600 text-white",
   no_reply: "bg-amber-50 text-amber-700",
   discarded: "bg-black/5 text-muted line-through",
 };
 
 const field = "mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm";
 
-export function StudiosManager({ studios }: { studios: StudioRow[] }) {
+export function StudiosManager({ studios, openId }: { studios: StudioRow[]; openId?: number }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -131,7 +146,9 @@ export function StudiosManager({ studios }: { studios: StudioRow[] }) {
           <StudioCard
             key={`${studio.id}-${new Date(studio.updatedAt).getTime()}`}
             studio={studio}
+            startOpen={studio.id === openId}
             disabled={isPending}
+            onInterest={(interest) => act(() => setStudioInterest(studio.id, interest))}
             onStatus={(status) => act(() => setStudioStatus(studio.id, status))}
             onSave={(values, done) => act(() => updateStudio(studio.id, values), done)}
             onDelete={() => {
@@ -146,18 +163,22 @@ export function StudiosManager({ studios }: { studios: StudioRow[] }) {
 
 function StudioCard({
   studio,
+  startOpen,
   disabled,
+  onInterest,
   onStatus,
   onSave,
   onDelete,
 }: {
   studio: StudioRow;
+  startOpen: boolean;
   disabled: boolean;
+  onInterest: (interest: string) => void;
   onStatus: (status: string) => void;
   onSave: (values: StudioInput, done: () => void) => void;
   onDelete: () => void;
 }) {
-  const [open, setOpen] = useState<"message" | "edit" | null>(null);
+  const [open, setOpen] = useState<"message" | "edit" | null>(startOpen ? "message" : null);
   const generated = useMemo(() => buildMessage(studio), [studio]);
   const [subject, setSubject] = useState(generated.subject);
   const [body, setBody] = useState(generated.body);
@@ -176,7 +197,10 @@ function StudioCard({
   }
 
   return (
-    <div className="rounded-xl border border-border p-4">
+    <div
+      id={`studio-${studio.id}`}
+      className={`scroll-mt-6 rounded-xl border p-4 ${startOpen ? "border-foreground" : "border-border"}`}
+    >
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -190,7 +214,14 @@ function StudioCard({
             <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_STYLES[status]}`}>
               {STATUS_LABELS[status]}
             </span>
+            <InterestBadge interest={studio.interest} />
           </div>
+          {studio.interestSummary && (
+            <p className="mt-2 rounded-lg bg-black/[0.03] p-2 text-sm">
+              <span className="font-medium">Última respuesta: </span>
+              {studio.interestSummary}
+            </p>
+          )}
           <p className="mt-0.5 text-sm text-muted">{studio.location}</p>
           {studio.whatTheyDo && <p className="mt-2 text-sm">{studio.whatTheyDo}</p>}
           <p className="mt-2 text-sm">
@@ -210,6 +241,16 @@ function StudioCard({
               </a>
             ) : (
               <span className="text-muted">{studio.contact || "—"}</span>
+            )}
+            {gmailQuery(studio.contact) && (
+              <a
+                href={`https://mail.google.com/mail/u/0/#search/${encodeURIComponent(gmailQuery(studio.contact)!)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="ml-2 text-xs underline"
+              >
+                ver en Gmail
+              </a>
             )}
             {studio.lastContactAt && (
               <span className="text-muted">
@@ -231,6 +272,20 @@ function StudioCard({
             {STATUSES.map((s) => (
               <option key={s} value={s}>
                 {STATUS_LABELS[s]}
+              </option>
+            ))}
+          </select>
+          <select
+            value={studio.interest}
+            disabled={disabled}
+            onChange={(e) => onInterest(e.target.value)}
+            className="rounded-lg border border-border px-2 py-1"
+            title="Interés que mostraron"
+          >
+            <option value="">Interés: sin dato</option>
+            {Object.entries(INTEREST_LABELS).map(([k, label]) => (
+              <option key={k} value={k}>
+                {label}
               </option>
             ))}
           </select>

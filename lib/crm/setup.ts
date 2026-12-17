@@ -1,0 +1,54 @@
+import { sql } from "drizzle-orm";
+import { db } from "@/lib/db";
+
+// Tables for the admin CRM are created on first use, since migrations are not
+// run on deploy. Every statement is idempotent.
+const STATEMENTS = [
+  sql`CREATE TABLE IF NOT EXISTS studios (
+    id serial PRIMARY KEY,
+    name text NOT NULL,
+    location text NOT NULL DEFAULT '',
+    language text NOT NULL DEFAULT 'en',
+    priority integer NOT NULL DEFAULT 2,
+    services text NOT NULL DEFAULT '',
+    what_they_do text NOT NULL DEFAULT '',
+    offer_note text NOT NULL DEFAULT '',
+    contact text NOT NULL DEFAULT '',
+    status text NOT NULL DEFAULT 'pending',
+    notes text NOT NULL DEFAULT '',
+    last_contact_at timestamp,
+    created_at timestamp NOT NULL DEFAULT now(),
+    updated_at timestamp NOT NULL DEFAULT now()
+  )`,
+  sql`ALTER TABLE studios ADD COLUMN IF NOT EXISTS interest text NOT NULL DEFAULT ''`,
+  sql`ALTER TABLE studios ADD COLUMN IF NOT EXISTS interest_summary text NOT NULL DEFAULT ''`,
+  sql`ALTER TABLE studios ADD COLUMN IF NOT EXISTS interest_checked_at timestamp`,
+  sql`CREATE TABLE IF NOT EXISTS studio_messages (
+    id text PRIMARY KEY,
+    studio_id integer NOT NULL,
+    direction text NOT NULL,
+    sent_at timestamp NOT NULL,
+    subject text NOT NULL DEFAULT '',
+    snippet text NOT NULL DEFAULT '',
+    thread_id text NOT NULL DEFAULT '',
+    counterpart text NOT NULL DEFAULT ''
+  )`,
+  sql`CREATE INDEX IF NOT EXISTS studio_messages_studio_idx ON studio_messages (studio_id, sent_at)`,
+  sql`CREATE TABLE IF NOT EXISTS admin_kv (
+    key text PRIMARY KEY,
+    value jsonb NOT NULL,
+    updated_at timestamp NOT NULL DEFAULT now()
+  )`,
+];
+
+let ready: Promise<void> | null = null;
+
+export function ensureCrmTables() {
+  ready ??= (async () => {
+    for (const stmt of STATEMENTS) await db.execute(stmt);
+  })().catch((err) => {
+    ready = null;
+    throw err;
+  });
+  return ready;
+}
