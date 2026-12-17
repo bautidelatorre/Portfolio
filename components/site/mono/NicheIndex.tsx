@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { Project } from "@/lib/types";
 import { usePanel } from "./PanelContext";
 import { MobileProjectGrid, coverOf } from "./MobileProjectGrid";
+import { isVideo } from "@/lib/media";
 
 export type NicheView = {
   slug: string;
@@ -13,6 +14,38 @@ export type NicheView = {
 };
 
 const cover = coverOf;
+
+// Up to 4 images per niche card, never repeating an image across cards (a
+// project can sit in several niches). Niches with fewer projects pick first;
+// when a project's cover is taken, one of its other images is used.
+function cardImages(niches: NicheView[]) {
+  const used = new Set<string>();
+  const out = new Map<string, string[]>();
+  const order = [...niches].sort((a, b) => a.projects.length - b.projects.length);
+  for (const n of order) {
+    const urls: string[] = [];
+    const max = Math.min(4, n.projects.length);
+    const take = (url: string | undefined) => {
+      if (!url || used.has(url) || isVideo(url) || urls.length >= max) return false;
+      used.add(url);
+      urls.push(url);
+      return true;
+    };
+    for (const p of n.projects) take(cover(p));
+    for (let round = 0; urls.length < max && round < 6; round++) {
+      for (const p of n.projects) {
+        const rest = p.images.map((im) => im.url).filter((u) => u !== cover(p));
+        rest.slice(round * 3).some((u) => take(u));
+      }
+    }
+    if (urls.length === 0) {
+      const fallback = cover(n.projects[0]!);
+      if (fallback) urls.push(fallback);
+    }
+    out.set(n.slug, urls);
+  }
+  return out;
+}
 
 function ProjectList({ projects, hash }: { projects: Project[]; hash: string }) {
   return (
@@ -52,6 +85,7 @@ function ProjectList({ projects, hash }: { projects: Project[]; hash: string }) 
 export function NicheIndex({ niches }: { niches: NicheView[] }) {
   const { sub, setPanel } = usePanel();
   const current = niches.find((n) => n.slug === sub);
+  const images = cardImages(niches);
 
   const chips = (
     <div className="-mx-4 mb-8 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:mb-10 sm:flex-wrap sm:overflow-visible sm:px-0">
@@ -120,14 +154,14 @@ export function NicheIndex({ niches }: { niches: NicheView[] }) {
           <li key={n.slug}>
             <button type="button" onClick={() => setPanel("niche", n.slug)} className="group block w-full text-left">
               <div className="grid aspect-[4/3] grid-cols-2 grid-rows-2 gap-[2px] overflow-hidden rounded-[2px] bg-white/5">
-                {n.projects.slice(0, 4).map((p, i) => (
+                {(images.get(n.slug) ?? []).map((url, i, all) => (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    key={p.id}
-                    src={cover(p)}
+                    key={url}
+                    src={url}
                     alt=""
                     className={`h-full w-full object-cover transition duration-700 group-hover:scale-[1.02] ${
-                      n.projects.length === 1 ? "col-span-2 row-span-2" : n.projects.length === 2 ? "row-span-2" : n.projects.length === 3 && i === 0 ? "row-span-2" : ""
+                      all.length === 1 ? "col-span-2 row-span-2" : all.length === 2 ? "row-span-2" : all.length === 3 && i === 0 ? "row-span-2" : ""
                     }`}
                   />
                 ))}
