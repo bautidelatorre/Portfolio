@@ -147,3 +147,24 @@ export const siteSettings = pgTable("site_settings", {
 });
 
 export type SiteSettingsRow = typeof siteSettings.$inferSelect;
+
+// Studios Bauti can contact to offer his services (admin only).
+// The table is created on first use by lib/actions/studios.ts.
+export const studios = pgTable("studios", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  location: text("location").notNull().default(""),
+  language: text("language").notNull().default("en"),
+  priority: integer("priority").notNull().default(2),
+  services: text("services").notNull().default(""),
+  whatTheyDo: text("what_they_do").notNull().default(""),
+  offerNote: text("offer_note").notNull().default(""),
+  contact: text("contact").notNull().default(""),
+  status: text("status").notNull().default("pending"),
+  notes: text("notes").notNull().default(""),
+  lastContactAt: timestamp("last_contact_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export type StudioRow = typeof studios.$inferSelect;

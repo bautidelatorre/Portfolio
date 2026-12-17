@@ -1,0 +1,448 @@
+"use client";
+
+import { useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import type { StudioRow } from "@/lib/db/schema";
+import {
+  createStudio,
+  deleteStudio,
+  seedStudios,
+  setStudioStatus,
+  updateStudio,
+  type StudioInput,
+} from "@/lib/actions/studios";
+import {
+  STATUS_LABELS,
+  SERVICE_LABELS,
+  buildMessage,
+  contactUrl,
+  gmailComposeHref,
+  isEmail,
+  parseServices,
+  type StudioStatus,
+} from "@/lib/studios/templates";
+
+const STATUSES = Object.keys(STATUS_LABELS) as StudioStatus[];
+
+const EMPTY: StudioInput = {
+  name: "",
+  location: "",
+  language: "en",
+  priority: 2,
+  services: "",
+  whatTheyDo: "",
+  offerNote: "",
+  contact: "",
+  status: "pending",
+  notes: "",
+};
+
+const STATUS_STYLES: Record<StudioStatus, string> = {
+  pending: "bg-black/5 text-foreground",
+  sent: "bg-blue-50 text-blue-700",
+  replied: "bg-green-50 text-green-700",
+  no_reply: "bg-amber-50 text-amber-700",
+  discarded: "bg-black/5 text-muted line-through",
+};
+
+const field = "mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm";
+
+export function StudiosManager({ studios }: { studios: StudioRow[] }) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<"all" | StudioStatus>("all");
+  const [adding, setAdding] = useState(false);
+
+  function act(fn: () => Promise<{ error?: string }>, after?: () => void) {
+    setError(null);
+    startTransition(async () => {
+      const result = await fn();
+      if (result.error) setError(result.error);
+      else after?.();
+      router.refresh();
+    });
+  }
+
+  const counts = useMemo(() => {
+    const c: Record<string, number> = { all: studios.length };
+    for (const s of studios) c[s.status] = (c[s.status] ?? 0) + 1;
+    return c;
+  }, [studios]);
+
+  const visible = filter === "all" ? studios : studios.filter((s) => s.status === filter);
+
+  return (
+    <div className="mt-6">
+      {error && <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">{error}</p>}
+
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        {(["all", ...STATUSES] as const).map((s) => (
+          <button
+            key={s}
+            type="button"
+            onClick={() => setFilter(s)}
+            className={`rounded-full border px-3 py-1 transition ${
+              filter === s ? "border-foreground bg-foreground text-background" : "border-border"
+            }`}
+          >
+            {s === "all" ? "Todos" : STATUS_LABELS[s]} ({counts[s] ?? 0})
+          </button>
+        ))}
+        <div className="ml-auto flex gap-2">
+          <button
+            type="button"
+            disabled={isPending}
+            onClick={() => act(seedStudios)}
+            className="rounded-full border border-border px-4 py-1.5 transition hover:bg-black/5 disabled:opacity-50"
+          >
+            Cargar lista inicial
+          </button>
+          <button
+            type="button"
+            onClick={() => setAdding((v) => !v)}
+            className="rounded-full bg-foreground px-4 py-1.5 font-medium text-background transition hover:opacity-85"
+          >
+            {adding ? "Cancelar" : "Agregar estudio"}
+          </button>
+        </div>
+      </div>
+
+      {adding && (
+        <div className="mt-4 rounded-xl border border-border p-4">
+          <StudioForm
+            initial={EMPTY}
+            submitLabel="Guardar estudio"
+            disabled={isPending}
+            onSubmit={(values) => act(() => createStudio(values), () => setAdding(false))}
+          />
+        </div>
+      )}
+
+      {studios.length === 0 && (
+        <p className="mt-8 text-sm text-muted">
+          Todavía no hay estudios. Tocá “Cargar lista inicial” para cargar los 16 estudios de la
+          investigación, o agregá uno a mano.
+        </p>
+      )}
+
+      <div className="mt-6 space-y-3">
+        {visible.map((studio) => (
+          <StudioCard
+            key={`${studio.id}-${new Date(studio.updatedAt).getTime()}`}
+            studio={studio}
+            disabled={isPending}
+            onStatus={(status) => act(() => setStudioStatus(studio.id, status))}
+            onSave={(values, done) => act(() => updateStudio(studio.id, values), done)}
+            onDelete={() => {
+              if (confirm(`¿Borrar "${studio.name}"?`)) act(() => deleteStudio(studio.id));
+            }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function StudioCard({
+  studio,
+  disabled,
+  onStatus,
+  onSave,
+  onDelete,
+}: {
+  studio: StudioRow;
+  disabled: boolean;
+  onStatus: (status: string) => void;
+  onSave: (values: StudioInput, done: () => void) => void;
+  onDelete: () => void;
+}) {
+  const [open, setOpen] = useState<"message" | "edit" | null>(null);
+  const generated = useMemo(() => buildMessage(studio), [studio]);
+  const [subject, setSubject] = useState(generated.subject);
+  const [body, setBody] = useState(generated.body);
+  const [copied, setCopied] = useState(false);
+
+  const status = (STATUSES.includes(studio.status as StudioStatus)
+    ? studio.status
+    : "pending") as StudioStatus;
+  const email = isEmail(studio.contact) ? studio.contact.trim() : null;
+  const url = contactUrl(studio.contact);
+
+  async function copy() {
+    await navigator.clipboard.writeText(`${subject}\n\n${body}`);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  }
+
+  return (
+    <div className="rounded-xl border border-border p-4">
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="font-semibold">{studio.name}</h2>
+            <span className="rounded-full bg-black/5 px-2 py-0.5 text-xs">
+              Prioridad {studio.priority}
+            </span>
+            <span className="rounded-full bg-black/5 px-2 py-0.5 text-xs uppercase">
+              {studio.language === "es" ? "Español" : "English"}
+            </span>
+            <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_STYLES[status]}`}>
+              {STATUS_LABELS[status]}
+            </span>
+          </div>
+          <p className="mt-0.5 text-sm text-muted">{studio.location}</p>
+          {studio.whatTheyDo && <p className="mt-2 text-sm">{studio.whatTheyDo}</p>}
+          <p className="mt-2 text-sm">
+            <span className="font-medium">Ofrecerle: </span>
+            {parseServices(studio.services)
+              .map((c) => `${c}. ${SERVICE_LABELS[c]}`)
+              .join(" · ") || "—"}
+            {studio.offerNote && <span className="text-muted"> ({studio.offerNote})</span>}
+          </p>
+          <p className="mt-1 text-sm">
+            <span className="font-medium">Contacto: </span>
+            {email ? (
+              <span>{email}</span>
+            ) : url ? (
+              <a href={url} target="_blank" rel="noreferrer" className="underline">
+                {studio.contact}
+              </a>
+            ) : (
+              <span className="text-muted">{studio.contact || "—"}</span>
+            )}
+            {studio.lastContactAt && (
+              <span className="text-muted">
+                {" "}
+                · último contacto {new Date(studio.lastContactAt).toLocaleDateString("es-AR")}
+              </span>
+            )}
+          </p>
+          {studio.notes && <p className="mt-1 text-sm text-muted">Notas: {studio.notes}</p>}
+        </div>
+
+        <div className="flex flex-col items-end gap-2 text-sm">
+          <select
+            value={status}
+            disabled={disabled}
+            onChange={(e) => onStatus(e.target.value)}
+            className="rounded-lg border border-border px-2 py-1"
+          >
+            {STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {STATUS_LABELS[s]}
+              </option>
+            ))}
+          </select>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setOpen(open === "message" ? null : "message")}
+              className="rounded-full bg-foreground px-3 py-1 text-background transition hover:opacity-85"
+            >
+              Mensaje
+            </button>
+            <button
+              type="button"
+              onClick={() => setOpen(open === "edit" ? null : "edit")}
+              className="rounded-full border border-border px-3 py-1 transition hover:bg-black/5"
+            >
+              Editar
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {open === "message" && (
+        <div className="mt-4 space-y-2 border-t border-border pt-4 text-sm">
+          <label className="block font-medium">Asunto</label>
+          <input value={subject} onChange={(e) => setSubject(e.target.value)} className={field} />
+          <label className="block pt-2 font-medium">Mensaje</label>
+          <textarea
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            rows={16}
+            className={`${field} font-mono text-xs leading-relaxed`}
+          />
+          <p className="text-xs text-muted">
+            Podés retocarlo antes de enviarlo. Recordá adjuntar el PDF de portfolio a los de
+            mobiliario.
+          </p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            {email && (
+              <a
+                href={gmailComposeHref(email, subject, body)}
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-full bg-foreground px-4 py-1.5 font-medium text-background transition hover:opacity-85"
+              >
+                Abrir en Gmail
+              </a>
+            )}
+            {!email && url && (
+              <a
+                href={url}
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-full bg-foreground px-4 py-1.5 font-medium text-background transition hover:opacity-85"
+              >
+                Abrir formulario / web
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={copy}
+              className="rounded-full border border-border px-4 py-1.5 transition hover:bg-black/5"
+            >
+              {copied ? "Copiado ✓" : "Copiar mensaje"}
+            </button>
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => onStatus("sent")}
+              className="rounded-full border border-border px-4 py-1.5 transition hover:bg-black/5 disabled:opacity-50"
+            >
+              Marcar como enviado
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSubject(generated.subject);
+                setBody(generated.body);
+              }}
+              className="px-2 py-1.5 text-muted hover:text-foreground"
+            >
+              Restaurar texto
+            </button>
+          </div>
+        </div>
+      )}
+
+      {open === "edit" && (
+        <div className="mt-4 border-t border-border pt-4">
+          <StudioForm
+            initial={{
+              name: studio.name,
+              location: studio.location,
+              language: studio.language,
+              priority: studio.priority,
+              services: studio.services,
+              whatTheyDo: studio.whatTheyDo,
+              offerNote: studio.offerNote,
+              contact: studio.contact,
+              status: studio.status,
+              notes: studio.notes,
+            }}
+            submitLabel="Guardar cambios"
+            disabled={disabled}
+            onSubmit={(values) => onSave(values, () => setOpen(null))}
+            onDelete={onDelete}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function StudioForm({
+  initial,
+  submitLabel,
+  disabled,
+  onSubmit,
+  onDelete,
+}: {
+  initial: StudioInput;
+  submitLabel: string;
+  disabled: boolean;
+  onSubmit: (values: StudioInput) => void;
+  onDelete?: () => void;
+}) {
+  const [v, setV] = useState(initial);
+  const set = <K extends keyof StudioInput>(k: K, value: StudioInput[K]) =>
+    setV((prev) => ({ ...prev, [k]: value }));
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSubmit(v);
+      }}
+      className="grid gap-3 text-sm sm:grid-cols-2"
+    >
+      <div>
+        <label className="block font-medium">Estudio</label>
+        <input required value={v.name} onChange={(e) => set("name", e.target.value)} className={field} />
+      </div>
+      <div>
+        <label className="block font-medium">Dónde</label>
+        <input value={v.location} onChange={(e) => set("location", e.target.value)} className={field} />
+      </div>
+      <div>
+        <label className="block font-medium">Idioma del mensaje</label>
+        <select value={v.language} onChange={(e) => set("language", e.target.value)} className={field}>
+          <option value="en">Inglés</option>
+          <option value="es">Español</option>
+        </select>
+      </div>
+      <div>
+        <label className="block font-medium">Prioridad</label>
+        <select
+          value={v.priority}
+          onChange={(e) => set("priority", Number(e.target.value))}
+          className={field}
+        >
+          <option value={1}>1 (más parecido a Dani)</option>
+          <option value={2}>2</option>
+          <option value={3}>3</option>
+        </select>
+      </div>
+      <div className="sm:col-span-2">
+        <label className="block font-medium">Qué hacen</label>
+        <textarea
+          value={v.whatTheyDo}
+          onChange={(e) => set("whatTheyDo", e.target.value)}
+          rows={2}
+          className={field}
+        />
+      </div>
+      <div>
+        <label className="block font-medium">Servicios a ofrecer (A, B, C, D)</label>
+        <input
+          value={v.services}
+          onChange={(e) => set("services", e.target.value)}
+          placeholder="A + B"
+          className={field}
+        />
+        <p className="mt-1 text-xs text-muted">
+          A: renders para presentar · B: modelado y catálogo · C: capacidad extra · D: diseño
+        </p>
+      </div>
+      <div>
+        <label className="block font-medium">Contacto (mail o web/formulario)</label>
+        <input value={v.contact} onChange={(e) => set("contact", e.target.value)} className={field} />
+      </div>
+      <div className="sm:col-span-2">
+        <label className="block font-medium">Nota sobre qué ofrecerle</label>
+        <input value={v.offerNote} onChange={(e) => set("offerNote", e.target.value)} className={field} />
+      </div>
+      <div className="sm:col-span-2">
+        <label className="block font-medium">Notas</label>
+        <textarea value={v.notes} onChange={(e) => set("notes", e.target.value)} rows={2} className={field} />
+      </div>
+      <div className="flex items-center gap-2 sm:col-span-2">
+        <button
+          type="submit"
+          disabled={disabled}
+          className="rounded-full bg-foreground px-5 py-2 font-medium text-background transition hover:opacity-85 disabled:opacity-50"
+        >
+          {submitLabel}
+        </button>
+        {onDelete && (
+          <button type="button" onClick={onDelete} className="ml-auto text-red-600 hover:underline">
+            Borrar estudio
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}
