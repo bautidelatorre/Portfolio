@@ -126,7 +126,7 @@ function Gallery({ project, onClose }: { project: Project; onClose: () => void }
               rel="noopener noreferrer"
               className="mt-5 inline-block rounded-[2px] bg-[#efefef] px-3 py-2 text-[#111] transition hover:bg-white"
             >
-              View on Behance ↗
+              View on {project.externalUrl.includes("instagram.com") ? "Instagram" : "Behance"} ↗
             </a>
           )}
         </div>

@@ -22,27 +22,64 @@ export type BundledProject = {
 export const BUNDLED_PROJECTS: BundledProject[] = [
   {
     slug: "ai-cmf-color-variations",
-    title: "AI CMF — Color Variations",
+    title: "AI CMF — Color & Material Variations",
     description:
-      "A CMF study made on an AI canvas on top of my own product renders: first a set of color variations, then the chosen color carried consistently across every render of the product, and finally lifestyle shots with hands to show it in use. The video shows part of the process. Concept exercise; the product and its brand belong to their owners.",
+      "A CMF study made on an AI canvas on top of my own product renders (ice blue is the original color). Workflow: each base render is linked to a reference, a color one (an orange gradient) or a material one (terrazzo packaging), and goes through a Recolor node, which changes the color of the marked areas while keeping texture, material and lighting. The results are then upscaled 2x to refine small details, and the best ones are carried into other views and lifestyle shots with hands. The references and the workflow come first, then all the results; the videos show part of the process. Concept exercise; the products and their brands belong to their owners.",
     tags: ["AI CMF", "Color Material Finish"],
     externalUrl: "https://www.instagram.com/estudiobata/",
     images: [
-      { url: "/projects/ai-cmf/color-cover.jpg", alt: "Cover (carousel only)" },
-      { url: "/projects/ai-cmf/color-variations.mp4", alt: "Color variations made with AI, step by step" },
+      { url: "/projects/ai-cmf/cover.jpg", alt: "Cover (carousel only)" },
+      { url: "/projects/ai-cmf/01-ref.webp", alt: "Reference — original render, ice blue case" },
+      { url: "/projects/ai-cmf/02-ref.webp", alt: "Reference — original render, open case" },
+      { url: "/projects/ai-cmf/03-ref.webp", alt: "Reference — original render, case and stick" },
+      { url: "/projects/ai-cmf/04-ref.webp", alt: "Reference — color (orange gradient)" },
+      { url: "/projects/ai-cmf/05-ref.webp", alt: "Reference — material (terrazzo packaging)" },
+      { url: "/projects/ai-cmf/06-ref.webp", alt: "Reference — second device" },
+      { url: "/projects/ai-cmf/workflow.webp", alt: "Workflow on the AI canvas: base render + reference → Recolor → Upscale 2x" },
+      { url: "/projects/ai-cmf/07-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/08-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/09-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/10-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/11-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/12-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/13-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/14-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/15-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/16-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/17-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/18-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/19-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/20-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/21-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/22-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/23-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/24-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/25-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/26-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/27-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/28-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/29-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/30-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/31-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/32-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/33-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/34-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/35-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/36-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/37-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/38-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/39-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/40-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/41-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/42-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/43-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/44-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/45-render.webp", alt: "AI CMF variation" },
+      { url: "/projects/ai-cmf/color-variations.mp4", alt: "Process video — color variations" },
+      { url: "/projects/ai-cmf/material-variations.mp4", alt: "Process video — material variations" },
     ],
-  },
-  {
-    slug: "ai-cmf-material-variations",
-    title: "AI CMF — Material Variations",
-    description:
-      "From one product render and a material reference, sixteen material and finish variations generated with AI, then the best options refined into final images. The video shows part of the process. Concept exercise; the product and its brand belong to their owners.",
-    tags: ["AI CMF", "Color Material Finish"],
-    externalUrl: "https://www.instagram.com/estudiobata/",
-    images: [
-      { url: "/projects/ai-cmf/material-cover.jpg", alt: "Cover (carousel only)" },
-      { url: "/projects/ai-cmf/material-variations.mp4", alt: "Sixteen material variations made with AI" },
-    ],
+    // First version (video only); /admin offers to update it.
+    legacyCoverUrls: ["/projects/ai-cmf/color-cover.jpg"],
   },
   {
     slug: "furniture-design-portfolio-2026",
@@ -187,6 +224,9 @@ export const BUNDLED_PROJECTS: BundledProject[] = [
 
 // On Vercel preview deployments, show bundled projects that are not in the
 // database yet, so they can be reviewed before importing them in production.
+// Bundled projects that were merged into another one: the import removes them.
+export const RETIRED_SLUGS = ["ai-cmf-material-variations"];
+
 export function isLegacyVersion(
   bundled: BundledProject,
   images: ProjectImage[]

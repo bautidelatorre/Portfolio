@@ -115,7 +115,7 @@ export async function reorderProjects(orderedIds: number[]): Promise<{ error?: s
 export async function importBundledProjects(): Promise<{ added: number; updated: number; error?: string }> {
   try {
     await requireAdmin();
-    const { BUNDLED_PROJECTS, isLegacyVersion } = await import("@/lib/behance-imports");
+    const { BUNDLED_PROJECTS, RETIRED_SLUGS, isLegacyVersion } = await import("@/lib/behance-imports");
     const rows = await getProjectRows();
     const bySlug = new Map(rows.map((r) => [r.slug, r]));
     const pending = BUNDLED_PROJECTS.filter((p) => !bySlug.has(p.slug));
@@ -141,12 +141,14 @@ export async function importBundledProjects(): Promise<{ added: number; updated:
     for (const p of outdated) {
       await db
         .update(projects)
-        .set({ images: p.images, updatedAt: new Date() })
+        .set({ title: p.title, description: p.description, tags: p.tags, images: p.images, updatedAt: new Date() })
         .where(eq(projects.slug, p.slug));
     }
+    const retired = rows.filter((r) => RETIRED_SLUGS.includes(r.slug));
+    for (const r of retired) await db.delete(projects).where(eq(projects.id, r.id));
     revalidatePath("/");
     revalidatePath("/admin");
-    return { added: pending.length, updated: outdated.length };
+    return { added: pending.length, updated: outdated.length + retired.length };
   } catch (err) {
     return { added: 0, updated: 0, error: (err as Error).message };
   }
