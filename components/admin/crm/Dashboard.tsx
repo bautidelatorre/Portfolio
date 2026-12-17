@@ -250,9 +250,9 @@ export function Dashboard({ missions, score }: { missions: Missions; score: Scor
           title="Hacer seguimiento"
           count={followUp.length}
           urgency={followUp.length ? worst(followUp.map((i) => i.state.urgency)) : null}
-          empty="Ningún mail sin respuesta hace demasiado."
+          empty="Ningún estudio para recontactar hoy."
           items={followUp}
-          tab="pipeline"
+          tab="seguimiento"
         />
         <div className="md:col-span-2">
           <MissionCard

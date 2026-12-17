@@ -169,6 +169,8 @@ export const studios = pgTable("studios", {
   interestCheckedAt: timestamp("interest_checked_at"),
   // Meeting date/time the studio proposed in its last reply (ISO), if any.
   proposedMeeting: text("proposed_meeting").notNull().default(""),
+  // Follow-up tab: when to recontact a studio that hasn't answered.
+  nextFollowUp: timestamp("next_follow_up"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

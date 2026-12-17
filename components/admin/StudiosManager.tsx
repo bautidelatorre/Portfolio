@@ -58,6 +58,7 @@ const STATUS_STYLES: Record<StudioStatus, string> = {
   replied: "bg-green-50 text-green-700",
   client: "bg-emerald-600 text-white",
   no_reply: "bg-amber-50 text-amber-700",
+  rejected: "bg-red-50 text-red-700",
   discarded: "bg-black/5 text-muted line-through",
 };
 

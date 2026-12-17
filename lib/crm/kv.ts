@@ -31,9 +31,14 @@ export type CrmGoals = {
 export const DEFAULT_GOALS: CrmGoals = {
   dailyNewEmails: 3,
   replyWithinHours: 24,
-  followUpAfterDays: 7,
+  followUpAfterDays: 15,
 };
 
 export async function getGoals(): Promise<CrmGoals> {
-  return { ...DEFAULT_GOALS, ...((await kvGet<Partial<CrmGoals>>("crm_goals")) ?? {}) };
+  const stored = (await kvGet<Partial<CrmGoals> & { v?: number }>("crm_goals")) ?? {};
+  // Goals saved before v2 kept the old 7-day follow-up default; Bauti set 15.
+  if (!stored.v && stored.followUpAfterDays === 7) delete stored.followUpAfterDays;
+  const { v: _v, ...goals } = stored;
+  void _v;
+  return { ...DEFAULT_GOALS, ...goals };
 }

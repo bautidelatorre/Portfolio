@@ -9,11 +9,13 @@ import { Inbox } from "@/components/admin/crm/Inbox";
 import { Settings } from "@/components/admin/crm/Settings";
 import { LiveSync } from "@/components/admin/crm/LiveSync";
 import { Calendar } from "@/components/admin/crm/Calendar";
+import { FollowUp } from "@/components/admin/crm/FollowUp";
 
 const TABS = [
   { id: "panel", label: "Panel" },
   { id: "pipeline", label: "Pipeline" },
   { id: "bandeja", label: "Bandeja" },
+  { id: "seguimiento", label: "Seguimiento" },
   { id: "calendario", label: "Calendario" },
   { id: "estudios", label: "Estudios" },
   { id: "ajustes", label: "Ajustes" },
@@ -39,6 +41,7 @@ export default async function StudiosPage({
   const badges: Record<string, number> = {
     panel: missions.reply.length + missions.followUp.length + Math.max(missions.send.goal - missions.send.done, 0),
     bandeja: missions.reply.length,
+    seguimiento: missions.followUp.length,
     calendario: missions.meetingsToday.length + missions.schedule.length,
   };
 
@@ -99,6 +102,9 @@ export default async function StudiosPage({
           />
         )}
         {tab === "pipeline" && <Pipeline states={states} />}
+        {tab === "seguimiento" && (
+          <FollowUp states={states} now={now} followUpAfterDays={data.goals.followUpAfterDays} />
+        )}
         {tab === "bandeja" && <Inbox messages={data.messages} studios={data.studios} />}
         {tab === "estudios" && <StudiosManager
             studios={data.studios}

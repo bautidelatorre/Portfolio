@@ -176,6 +176,7 @@ export async function saveGoals(goals: CrmGoals): Promise<Result> {
       dailyNewEmails: Math.max(0, Math.round(goals.dailyNewEmails)),
       replyWithinHours: Math.max(1, Math.round(goals.replyWithinHours)),
       followUpAfterDays: Math.max(1, Math.round(goals.followUpAfterDays)),
+      v: 2,
     })
   );
 }
@@ -346,7 +347,7 @@ export async function getNotifications(): Promise<CrmNotification[]> {
       if (!prev || new Date(msg.sentAt) > new Date(prev.sentAt)) lastBy.set(msg.studioId, msg);
     }
     for (const s of studioRows) {
-      if (s.status === "discarded") continue;
+      if (s.status === "discarded" || s.status === "rejected") continue;
       if (s.interest === "meeting" && !upcoming.has(s.id)) {
         out.push({
           id: `s${s.id}`,
@@ -374,4 +375,52 @@ export async function getNotifications(): Promise<CrmNotification[]> {
   } catch {
     return [];
   }
+}
+
+// Seguimiento tab: we recontacted a studio (or just postpone it) and choose
+// when it should come back to the follow-up list.
+export async function scheduleFollowUp(
+  id: number,
+  nextAtIso: string,
+  logContact: boolean
+): Promise<Result> {
+  const nextAt = new Date(nextAtIso);
+  if (Number.isNaN(nextAt.getTime())) return { error: "Elegí la fecha del próximo recontacto." };
+  return run(async () => {
+    const [studio] = await db.select().from(studios).where(eq(studios.id, id));
+    if (!studio) throw new Error("No encontré el estudio.");
+    if (logContact) {
+      const now = new Date();
+      await db
+        .insert(studioMessages)
+        .values({
+          id: `manual-${id}-${now.getTime()}`,
+          studioId: id,
+          direction: "out",
+          sentAt: now,
+          subject: "Recontacto (seguimiento)",
+          snippet: "",
+        })
+        .onConflictDoNothing();
+    }
+    await db
+      .update(studios)
+      .set({
+        nextFollowUp: nextAt,
+        status: ["pending", "no_reply"].includes(studio.status) ? "sent" : studio.status,
+        ...(logContact ? { lastContactAt: new Date() } : {}),
+        updatedAt: new Date(),
+      })
+      .where(eq(studios.id, id));
+  });
+}
+
+// The studio said no: it leaves the follow-up list for good.
+export async function markRejected(id: number): Promise<Result> {
+  return run(() =>
+    db
+      .update(studios)
+      .set({ status: "rejected", nextFollowUp: null, updatedAt: new Date() })
+      .where(eq(studios.id, id))
+  );
 }

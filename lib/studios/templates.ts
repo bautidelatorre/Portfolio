@@ -3,7 +3,7 @@
 // C = extra capacity (overflow), D = product design support.
 
 export type StudioLanguage = "es" | "en";
-export type StudioStatus = "pending" | "sent" | "replied" | "client" | "no_reply" | "discarded";
+export type StudioStatus = "pending" | "sent" | "replied" | "client" | "no_reply" | "rejected" | "discarded";
 
 export const STATUS_LABELS: Record<StudioStatus, string> = {
   pending: "Por contactar",
@@ -11,6 +11,7 @@ export const STATUS_LABELS: Record<StudioStatus, string> = {
   replied: "Respondió",
   client: "Cliente",
   no_reply: "Sin respuesta",
+  rejected: "Rechazó el servicio",
   discarded: "Descartado",
 };
 

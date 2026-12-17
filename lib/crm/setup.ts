@@ -45,6 +45,7 @@ const STATEMENTS = [
     notes text NOT NULL DEFAULT '',
     created_at timestamp NOT NULL DEFAULT now()
   )`,
+  sql`ALTER TABLE studios ADD COLUMN IF NOT EXISTS next_follow_up timestamp`,
   sql`ALTER TABLE meetings ADD COLUMN IF NOT EXISTS google_event_id text NOT NULL DEFAULT ''`,
   sql`CREATE TABLE IF NOT EXISTS admin_kv (
     key text PRIMARY KEY,

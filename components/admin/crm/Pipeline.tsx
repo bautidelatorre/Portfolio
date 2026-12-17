@@ -3,7 +3,7 @@ import { formatWait } from "@/lib/crm/metrics";
 import { STATUS_LABELS, type StudioStatus } from "@/lib/studios/templates";
 import { InterestBadge, StudioLink, URGENCY_BORDER, URGENCY_DOT } from "./ui";
 
-const COLUMNS: StudioStatus[] = ["pending", "sent", "replied", "client", "no_reply", "discarded"];
+const COLUMNS: StudioStatus[] = ["pending", "sent", "replied", "client", "no_reply", "rejected", "discarded"];
 
 function caption(s: StudioState) {
   if (s.needsReply) return `Te escribió ${formatWait(s.waitingHours)}`;
@@ -26,7 +26,7 @@ export function Pipeline({ states }: { states: StudioState[] }) {
             </h3>
             <div className="mt-3 space-y-2">
               {items.map((s) => {
-                const colored = col !== "discarded" && col !== "no_reply";
+                const colored = col !== "discarded" && col !== "no_reply" && col !== "rejected";
                 return (
                   <div
                     key={s.studio.id}

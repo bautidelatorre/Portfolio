@@ -21,6 +21,8 @@ export type StudioState = {
   needsReply: boolean;
   awaitingThem: boolean;
   waitingHours: number; // how long the current task has been waiting
+  followUpAt: number | null; // when to recontact (no answer yet)
+  followUpDue: boolean;
   urgency: Urgency;
 };
 
@@ -44,7 +46,7 @@ export type Score = {
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
-const CLOSED = new Set(["discarded", "client"]);
+const CLOSED = new Set(["discarded", "rejected", "client"]);
 
 function level(value: number, steps: [number, number, number]): Urgency {
   if (value < steps[0]) return "ok";
@@ -86,6 +88,15 @@ export function buildStates(
     const awaitingThem =
       !CLOSED.has(studio.status) && studio.status !== "no_reply" && !!lastOut && t(lastOut) > t(lastIn);
 
+    // Follow-up: by default followUpAfterDays after our last mail; a date set by
+    // hand from the Seguimiento tab wins while it is newer than that mail.
+    let followUpAt: number | null = null;
+    if (awaitingThem) {
+      const manual = studio.nextFollowUp ? new Date(studio.nextFollowUp).getTime() : 0;
+      followUpAt = manual > t(lastOut) ? manual : t(lastOut) + goals.followUpAfterDays * DAY;
+    }
+    const followUpDue = followUpAt !== null && now >= followUpAt;
+
     let waitingHours = 0;
     let urgency: Urgency = "ok";
     if (needsReply) {
@@ -94,13 +105,15 @@ export function buildStates(
       urgency = level(waitingHours, [r / 2, r, r * 2]);
     } else if (awaitingThem) {
       waitingHours = (now - t(lastOut)) / HOUR;
-      const f = goals.followUpAfterDays * 24;
-      urgency = level(waitingHours, [f, f + 72, f + 168]);
+      const overdue = (now - followUpAt!) / HOUR;
+      urgency = overdue < 0 ? "ok" : level(overdue, [24, 72, 168]);
     } else if (studio.status === "pending" && !lastOut) {
       waitingHours = (now - new Date(studio.createdAt).getTime()) / HOUR;
       urgency = level(waitingHours, [72, 168, 336]);
     }
-    return { studio, lastIn, lastOut, firstOut, outsSinceReply, needsReply, awaitingThem, waitingHours, urgency };
+    return {
+      studio, lastIn, lastOut, firstOut, outsSinceReply, needsReply, awaitingThem, waitingHours, followUpAt, followUpDue, urgency,
+    };
   });
 }
 
@@ -141,8 +154,8 @@ export function buildMissions(
     .map((state) => ({ state, detail: `Te escribió ${formatWait(state.waitingHours)}` }));
 
   const followUp = states
-    .filter((s) => s.awaitingThem && s.waitingHours >= goals.followUpAfterDays * 24)
-    .sort((a, b) => b.waitingHours - a.waitingHours)
+    .filter((s) => s.followUpDue)
+    .sort((a, b) => a.followUpAt! - b.followUpAt! || byInterest(a, b))
     .map((state) => ({
       state,
       detail:
