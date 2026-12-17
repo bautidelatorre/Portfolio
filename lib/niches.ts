@@ -13,48 +13,29 @@ export type Niche = {
 
 export const SITE_URL = "https://bautidelatorre.vercel.app";
 
+// Order matters: when a project matches several niches, the first one in
+// this list wins (the most specific niches go first), so each project lands
+// in one niche unless Bauti adds more from /admin/niches.
 export const NICHES: Niche[] = [
   {
-    slug: "product-design",
-    label: "Product Design",
-    labelEs: "Diseño de producto",
-    blurb: "Consumer products taken from concept to a manufacturable object.",
+    slug: "automotive-cgi",
+    label: "Automotive & CGI",
+    labelEs: "CGI y automotriz",
+    blurb: "Photorealistic CGI of cars and complex hero objects, ready for campaigns.",
     keywords: [
-      "product design", "diseño de producto", "producto",
-      "rangefinder", "device", "gadget", "consumer", "electrónica", "electronics", "charger", "cargador",
-      "faucet", "grifería", "griferia", "modular", "packaging", "objeto", "object",
+      "car", "cars", "auto", "autos", "automotive", "automotriz", "vehicle", "vehículo", "pagani", "zonda",
+      "ferrari", "porsche", "supercar", "motorsport", "motorcycle", "moto",
     ],
   },
   {
-    slug: "furniture-design",
-    label: "Furniture Design",
-    labelEs: "Mobiliario",
-    blurb: "Chairs, tables, storage and lighting designed for production.",
+    slug: "interior-rendering",
+    label: "Interior Visualization",
+    labelEs: "Renders de interiores",
+    blurb: "Architectural and interior renders: living spaces, kitchens and bathrooms shown before they are built.",
     keywords: [
-      "furniture", "mueble", "mobiliario", "chair", "silla", "table", "mesa", "nightstand", "mesa de luz",
-      "shelf", "estante", "lamp", "lámpara", "lampara", "lighting", "iluminación", "sofa", "sofá", "stool",
-      "banqueta", "cabinet", "steel",
-    ],
-  },
-  {
-    slug: "interior-design",
-    label: "Interior Design",
-    labelEs: "Diseño de interiores",
-    blurb: "Pieces and spaces for the home: fireplaces, bathrooms, kitchens and living areas.",
-    keywords: [
-      "interior", "interiorismo", "interiores", "arquitectura", "architecture", "hogar", "home", "fireplace",
-      "leña", "lena", "stove", "estufa", "kitchen", "cocina", "bathroom", "baño", "bano", "grifería",
-      "griferia", "faucet", "decoración", "decoracion", "decor", "hospitality", "retail", "espacio",
-    ],
-  },
-  {
-    slug: "product-rendering",
-    label: "Product Rendering",
-    labelEs: "Renderizado de producto",
-    blurb: "Photorealistic CGI and product visualization for launches, e-commerce and campaigns.",
-    keywords: [
-      "render", "renders", "rendering", "renderizado", "cgi", "3d", "visualization", "visualización",
-      "visualizacion", "keyshot", "blender", "e-commerce", "ecommerce", "campaign", "campaña", "fotografía de producto",
+      "interior", "interiors", "interiorismo", "interiores", "interior design", "arquitectura", "architecture",
+      "architectural", "archviz", "living room", "kitchen", "cocina", "bathroom", "baño", "bedroom", "dormitorio",
+      "apartment", "departamento", "house", "casa", "hospitality", "hotel", "retail", "espacio",
     ],
   },
   {
@@ -62,19 +43,43 @@ export const NICHES: Niche[] = [
     label: "Animation",
     labelEs: "Animación",
     blurb: "Product animations and motion pieces that explain how things work.",
-    keywords: ["animation", "animación", "animacion", "motion", "video", "explainer", "3d animation"],
+    keywords: ["animation", "animación", "animacion", "motion", "video", "explainer"],
   },
   {
-    slug: "apparel",
-    label: "Apparel & Sport",
-    labelEs: "Indumentaria y deporte",
-    blurb: "Sportswear, footwear and accessories for apparel brands.",
+    slug: "furniture-design",
+    label: "Furniture Design",
+    labelEs: "Diseño de mobiliario",
+    blurb: "Chairs, tables, storage and lighting designed for production.",
     keywords: [
-      "apparel", "indumentaria", "fashion", "moda", "clothing", "ropa", "footwear", "calzado", "sneaker",
-      "zapatilla", "textile", "textil", "sport", "deporte", "nike", "golf", "accessories", "accesorios",
+      "furniture", "mueble", "muebles", "mobiliario", "chair", "silla", "table", "mesa", "nightstand",
+      "mesa de luz", "shelf", "estante", "lamp", "lámpara", "lampara", "lighting", "iluminación", "sofa", "sofá",
+      "stool", "banqueta", "cabinet", "steel",
+    ],
+  },
+  {
+    slug: "product-rendering",
+    label: "Product Rendering",
+    labelEs: "Renders de producto",
+    blurb: "Packshots and product visualization for launches, e-commerce and catalogues.",
+    keywords: [
+      "render", "renders", "rendering", "renderizado", "cgi", "visualization", "visualización", "visualizacion",
+      "keyshot", "packshot", "e-commerce", "ecommerce", "catálogo", "catalogue", "catalog", "campaign", "campaña",
+    ],
+  },
+  {
+    slug: "product-design",
+    label: "Product Design",
+    labelEs: "Diseño de producto",
+    blurb: "Consumer products taken from concept to a manufacturable object.",
+    keywords: [
+      "product design", "diseño de producto", "producto", "rangefinder", "device", "gadget", "consumer",
+      "electrónica", "electronics", "charger", "cargador", "faucet", "grifería", "griferia", "modular",
+      "packaging", "stove", "estufa", "leña", "fireplace", "hogar", "appliance", "electrodoméstico",
     ],
   },
 ];
+
+const VALID = new Set(NICHES.map((n) => n.slug));
 
 export type NicheConfig = {
   // Overrides by niche slug (label / blurb), editable from the admin.
@@ -97,15 +102,17 @@ type ProjectLike = { slug: string; title: string; tags: string[]; description: s
 // Automatic guess: title and tags weigh double, so one hit there (or two in
 // the description) is enough. Falls back to product design.
 export function guessProjectNiches(p: ProjectLike) {
+  // Title and tags decide first; the description only breaks a tie-less case.
   const strong = `${p.title} ${p.tags.join(" ")}`;
-  const hits = NICHES.map((n) => ({ slug: n.slug, s: score(strong, n) * 2 + score(p.description, n) }))
-    .filter((h) => h.s >= 2)
-    .sort((a, b) => b.s - a.s);
-  return hits.length ? hits.map((h) => h.slug) : ["product-design"];
+  const byTitle = NICHES.find((n) => score(strong, n) > 0);
+  if (byTitle) return [byTitle.slug];
+  const byText = NICHES.find((n) => score(p.description, n) >= 2);
+  return [byText?.slug ?? "product-design"];
 }
 
 export function projectNiches(p: ProjectLike, config: NicheConfig) {
-  return config.assign?.[p.slug] ?? guessProjectNiches(p);
+  const manual = config.assign?.[p.slug]?.filter((s) => VALID.has(s));
+  return manual?.length ? manual : guessProjectNiches(p);
 }
 
 export function resolvedNiches(config: NicheConfig) {
