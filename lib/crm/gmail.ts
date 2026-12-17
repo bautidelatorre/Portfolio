@@ -45,6 +45,9 @@ async function tokenRequest(body: Record<string, string>) {
     error_description?: string;
   };
   if (!res.ok || !data.access_token) {
+    if (data.error === "invalid_grant") {
+      throw new Error("La conexión con Gmail venció (pasa cada 7 días en modo Prueba). Reconectala en Ajustes.");
+    }
     throw new Error(data.error_description || data.error || "Google token error");
   }
   return data;

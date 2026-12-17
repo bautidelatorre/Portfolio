@@ -40,7 +40,7 @@ export function LiveSync({ connected, lastSync }: { connected: boolean; lastSync
     <div className="flex items-center gap-2 text-xs text-muted">
       <span className={`h-2 w-2 rounded-full ${error ? "bg-red-500" : "bg-emerald-500"} ${isPending ? "animate-pulse" : ""}`} />
       {error
-        ? `Error con Gmail: ${error.slice(0, 80)}`
+        ? error.slice(0, 120)
         : isPending
           ? "Sincronizando con Gmail…"
           : ago === null
