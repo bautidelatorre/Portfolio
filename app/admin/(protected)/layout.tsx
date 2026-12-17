@@ -18,6 +18,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <Link href="/admin/studios" className="text-muted hover:text-foreground">
             CRM
           </Link>
+          <Link href="/admin/niches" className="text-muted hover:text-foreground">
+            Nichos
+          </Link>
           <Link href="/admin/settings" className="text-muted hover:text-foreground">
             Personalización
           </Link>

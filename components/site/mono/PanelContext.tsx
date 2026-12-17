@@ -7,25 +7,30 @@ export type PanelId = (typeof SECTIONS)[number]["id"];
 
 const PanelContext = createContext<{
   panel: PanelId;
-  setPanel: (p: PanelId) => void;
-}>({ panel: "home", setPanel: () => {} });
+  sub: string | null; // e.g. the niche in #niche/furniture-design
+  setPanel: (p: PanelId, sub?: string | null) => void;
+}>({ panel: "home", sub: null, setPanel: () => {} });
 
 export function usePanel() {
   return useContext(PanelContext);
 }
 
-function panelFromHash(): PanelId {
-  const id = window.location.hash.replace("#", "");
-  return (SECTIONS.find((s) => s.id === id)?.id ?? "home") as PanelId;
+function readHash(): { panel: PanelId; sub: string | null } {
+  const [id, sub] = window.location.hash.replace("#", "").split("/");
+  const panel = (SECTIONS.find((s) => s.id === id)?.id ?? "home") as PanelId;
+  return { panel, sub: panel !== "home" && sub ? decodeURIComponent(sub) : null };
 }
 
 export function PanelProvider({ children }: { children: React.ReactNode }) {
-  const [panel, setPanelState] = useState<PanelId>("home");
+  const [{ panel, sub }, setState] = useState<{ panel: PanelId; sub: string | null }>({
+    panel: "home",
+    sub: null,
+  });
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- sync from URL on mount
-    setPanelState(panelFromHash());
-    const onHash = () => setPanelState(panelFromHash());
+    setState(readHash());
+    const onHash = () => setState(readHash());
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
@@ -38,15 +43,16 @@ export function PanelProvider({ children }: { children: React.ReactNode }) {
     return () => {
       root.style.overflow = "";
     };
-  }, [panel]);
+  }, [panel, sub]);
 
-  function setPanel(p: PanelId) {
-    const url = p === "home" ? window.location.pathname + window.location.search : `#${p}`;
+  function setPanel(p: PanelId, next: string | null = null) {
+    const url =
+      p === "home" ? window.location.pathname + window.location.search : `#${p}${next ? `/${next}` : ""}`;
     window.history.replaceState(null, "", url);
-    setPanelState(p);
+    setState({ panel: p, sub: next });
   }
 
-  return <PanelContext.Provider value={{ panel, setPanel }}>{children}</PanelContext.Provider>;
+  return <PanelContext.Provider value={{ panel, sub, setPanel }}>{children}</PanelContext.Provider>;
 }
 
 export function Panel({ id, children }: { id: PanelId; children: React.ReactNode }) {

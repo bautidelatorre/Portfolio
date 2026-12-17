@@ -14,11 +14,15 @@ import { ProjectGallery } from "@/components/site/mono/ProjectGallery";
 import { roleFromHeadline } from "@/components/site/mono/constants";
 import { Panel, PanelProvider } from "@/components/site/mono/PanelContext";
 import { EnterGate } from "@/components/site/mono/EnterGate";
+import { NicheIndex } from "@/components/site/mono/NicheIndex";
+import { getNicheConfig } from "@/lib/actions/niches";
+import { projectNiches, resolvedNiches } from "@/lib/niches";
 
 export default async function Home() {
-  const [projects, settings] = await Promise.all([
+  const [projects, settings, nicheConfig] = await Promise.all([
     getProjects(),
     getSiteSettings(),
+    getNicheConfig(),
   ]);
   if (SHOW_BUNDLED_PREVIEW) {
     for (const p of BUNDLED_PROJECTS) {
@@ -31,6 +35,15 @@ export default async function Home() {
   }
   const visibleProjects = projects.length > 0 ? projects : placeholderProjects;
   const copy = { ...DEFAULT_SITE_COPY, ...settings.siteCopy };
+  const niches = resolvedNiches(nicheConfig)
+    .filter((n) => !n.hidden)
+    .map((n) => ({
+      slug: n.slug,
+      label: n.label,
+      blurb: n.blurb,
+      projects: visibleProjects.filter((p) => projectNiches(p, nicheConfig).includes(n.slug)),
+    }))
+    .filter((n) => n.projects.length > 0);
 
   return (
     <PanelProvider>
@@ -38,6 +51,9 @@ export default async function Home() {
         <TopBar role={roleFromHeadline(copy.heroHeadline)} />
         <main className="flex-1">
           <ProjectCarousel projects={visibleProjects} />
+          <Panel id="niche">
+            <NicheIndex niches={niches} />
+          </Panel>
           <Panel id="work">
             <WorkIndex projects={visibleProjects} />
           </Panel>

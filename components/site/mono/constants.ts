@@ -15,6 +15,7 @@ export const SOCIAL_LINKS = [
 
 export const SECTIONS = [
   { id: "home", label: "Home" },
+  { id: "niche", label: "Niche" },
   { id: "work", label: "Work" },
   { id: "about", label: "About" },
   { id: "contact", label: "Contact" },

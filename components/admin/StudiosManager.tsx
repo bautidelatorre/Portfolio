@@ -3,6 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { StudioRow } from "@/lib/db/schema";
+import { NICHES, addNicheLink, guessStudioNiche, nicheUrl } from "@/lib/niches";
 import {
   createStudio,
   deleteStudio,
@@ -202,6 +203,12 @@ function StudioCard({
   const [body, setBody] = useState(generated.body);
   const [copied, setCopied] = useState(false);
   const [sentOk, setSentOk] = useState(false);
+  const guessedNiche = useMemo(
+    () => guessStudioNiche(`${studio.name} ${studio.whatTheyDo} ${studio.offerNote} ${studio.notes}`),
+    [studio]
+  );
+  const [niche, setNiche] = useState(guessedNiche ?? NICHES[0]!.slug);
+  const nicheLinked = body.includes(nicheUrl(niche));
 
   const status = (STATUSES.includes(studio.status as StudioStatus)
     ? studio.status
@@ -339,6 +346,36 @@ function StudioCard({
         <div className="mt-4 space-y-2 border-t border-border pt-4 text-sm">
           <label className="block font-medium">Asunto</label>
           <input value={subject} onChange={(e) => setSubject(e.target.value)} className={field} />
+          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-violet-50 p-2.5 text-violet-900">
+            <span>
+              {guessedNiche ? "Rubro detectado:" : "No detecté el rubro, elegilo:"}
+            </span>
+            <select
+              value={niche}
+              onChange={(e) => setNiche(e.target.value)}
+              className="rounded-md border border-violet-200 bg-white px-2 py-1"
+            >
+              {NICHES.map((n) => (
+                <option key={n.slug} value={n.slug}>
+                  {n.labelEs}
+                </option>
+              ))}
+            </select>
+            {nicheLinked ? (
+              <span className="text-xs">Link del nicho incluido ✓</span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setBody(addNicheLink(body, niche, studio.language))}
+                className="rounded-full bg-violet-600 px-3 py-1 text-xs font-medium text-white hover:opacity-85"
+              >
+                Sugerencia: agregar el link a sus ejemplos
+              </button>
+            )}
+            <a href={nicheUrl(niche)} target="_blank" rel="noreferrer" className="text-xs underline">
+              ver nicho
+            </a>
+          </div>
           <label className="block pt-2 font-medium">Mensaje</label>
           <textarea
             value={body}
