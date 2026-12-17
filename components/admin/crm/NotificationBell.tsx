@@ -9,6 +9,7 @@ const KIND_STYLE: Record<CrmNotification["kind"], string> = {
   meeting: "bg-violet-600",
   schedule: "bg-red-600",
   reply: "bg-emerald-500",
+  click: "bg-sky-500",
 };
 
 export function NotificationBell({ items, today }: { items: CrmNotification[]; today: string }) {

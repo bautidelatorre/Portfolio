@@ -1,0 +1,102 @@
+// Reply templates for the situations that repeat the most. They fill in the
+// studio name and, for prices, the hourly rate and packages from Ajustes.
+import type { Rates } from "@/lib/crm/rates";
+import { money, packagePrice } from "@/lib/crm/rates";
+
+export type TemplateId = "first" | "price" | "meeting" | "thinking" | "followup" | "rejected";
+
+export const TEMPLATE_LABELS: Record<TemplateId, string> = {
+  first: "Primer contacto",
+  price: "Pide precio",
+  meeting: "Pide reunión",
+  thinking: "\u201cLo analizo\u201d",
+  followup: "Seguimiento (no respondió)",
+  rejected: "Rechazó",
+};
+
+type StudioLike = { name: string; language: string };
+
+const WEB = "https://bautidelatorre.vercel.app";
+
+export function replyTemplate(
+  id: Exclude<TemplateId, "first">,
+  studio: StudioLike,
+  rates: Rates
+): string {
+  const es = studio.language === "es";
+  const sign = es ? ["Saludos,", "Bautista de la Torre"] : ["Best regards,", "Bautista de la Torre"];
+  const hello = es ? `Hola equipo de ${studio.name},` : `Hi ${studio.name} team,`;
+  const list = rates.packages.map(
+    (p) => `– ${es ? p.name : p.nameEn}: ${money(rates, packagePrice(rates, p.hours))} (~${p.hours} h)`
+  );
+  const lines: Record<typeof id, string[]> = es
+    ? {
+        price: [
+          "¡Gracias por la respuesta! Trabajo por hora, a " + `${money(rates, rates.hourly)} la hora.`,
+          "",
+          "Como referencia, estos son los trabajos más comunes:",
+          ...list,
+          "",
+          "Si me contás qué necesitan (cantidad de productos, imágenes y plazos) les paso un presupuesto cerrado.",
+        ],
+        meeting: [
+          "¡Gracias! Me encantaría que lo hablemos en una llamada.",
+          "",
+          "¿Les queda bien [día] a las [hora] (hora de Argentina, GMT-3)? Si no, díganme qué horario les sirve y lo coordinamos. Les mando la invitación con el link de Google Meet.",
+        ],
+        thinking: [
+          "¡Gracias por tomarse el tiempo de verlo! Quedo a disposición para lo que necesiten.",
+          "",
+          `Si les sirve para decidir, puedo hacer una pieza de prueba con uno de sus productos. Más ejemplos de mi trabajo: ${WEB}`,
+          "",
+          "Les escribo en un par de semanas para ver cómo siguen.",
+        ],
+        followup: [
+          "Les escribo de nuevo por si mi mail anterior se perdió en la bandeja.",
+          "",
+          `Sigo disponible para ayudarlos con modelado 3D y renders de producto. Pueden ver ejemplos acá: ${WEB}`,
+          "",
+          "¿Les interesaría que hagamos una prueba sin compromiso?",
+        ],
+        rejected: [
+          "¡Gracias por responder y por la sinceridad! Lo entiendo perfectamente.",
+          "",
+          "Si más adelante necesitan una mano con renders o modelado, quedo a disposición. ¡Éxitos con los próximos proyectos!",
+        ],
+      }
+    : {
+        price: [
+          `Thanks for getting back to me! I work on an hourly basis, at ${money(rates, rates.hourly)} per hour.`,
+          "",
+          "For reference, these are the most common jobs:",
+          ...list,
+          "",
+          "If you tell me what you need (number of products, images and deadlines) I'll send you a fixed quote.",
+        ],
+        meeting: [
+          "Thank you! I'd love to talk it through on a call.",
+          "",
+          "Would [day] at [time] (Argentina time, GMT-3) work for you? Otherwise let me know what suits you and I'll send an invite with a Google Meet link.",
+        ],
+        thinking: [
+          "Thanks for taking the time to look at it! I'm happy to help whenever you need.",
+          "",
+          `If it helps you decide, I can do a test piece with one of your products. More of my work: ${WEB}`,
+          "",
+          "I'll check back in a couple of weeks.",
+        ],
+        followup: [
+          "Just following up in case my previous email got buried in your inbox.",
+          "",
+          `I'm still available to help with 3D modelling and product renders. You can see examples here: ${WEB}`,
+          "",
+          "Would you be open to a no-commitment test piece?",
+        ],
+        rejected: [
+          "Thanks for letting me know, I really appreciate the honest answer.",
+          "",
+          "If you ever need a hand with renders or modelling, feel free to reach out. Best of luck with your upcoming projects!",
+        ],
+      };
+  return [hello, "", ...lines[id], "", ...sign].join("\n");
+}

@@ -47,6 +47,45 @@ const STATEMENTS = [
   )`,
   sql`ALTER TABLE studios ADD COLUMN IF NOT EXISTS next_follow_up timestamp`,
   sql`ALTER TABLE meetings ADD COLUMN IF NOT EXISTS google_event_id text NOT NULL DEFAULT ''`,
+  sql`CREATE TABLE IF NOT EXISTS tracked_links (
+    code text PRIMARY KEY,
+    studio_id integer NOT NULL,
+    url text NOT NULL,
+    created_at timestamp NOT NULL DEFAULT now()
+  )`,
+  sql`CREATE TABLE IF NOT EXISTS link_clicks (
+    id serial PRIMARY KEY,
+    code text NOT NULL,
+    studio_id integer NOT NULL,
+    url text NOT NULL,
+    clicked_at timestamp NOT NULL DEFAULT now(),
+    user_agent text NOT NULL DEFAULT '',
+    suspect boolean NOT NULL DEFAULT false
+  )`,
+  sql`CREATE TABLE IF NOT EXISTS clients (
+    id serial PRIMARY KEY,
+    name text NOT NULL,
+    studio_id integer,
+    contact text NOT NULL DEFAULT '',
+    hourly_rate integer NOT NULL DEFAULT 25,
+    notes text NOT NULL DEFAULT '',
+    active boolean NOT NULL DEFAULT true,
+    created_at timestamp NOT NULL DEFAULT now()
+  )`,
+  sql`CREATE TABLE IF NOT EXISTS client_jobs (
+    id serial PRIMARY KEY,
+    client_id integer NOT NULL,
+    title text NOT NULL,
+    status text NOT NULL DEFAULT 'in_progress',
+    hours real NOT NULL DEFAULT 0,
+    rate integer NOT NULL DEFAULT 25,
+    due_date timestamp,
+    delivered_at timestamp,
+    invoiced_at timestamp,
+    paid_at timestamp,
+    notes text NOT NULL DEFAULT '',
+    created_at timestamp NOT NULL DEFAULT now()
+  )`,
   sql`CREATE TABLE IF NOT EXISTS admin_kv (
     key text PRIMARY KEY,
     value jsonb NOT NULL,

@@ -5,6 +5,7 @@ import {
   jsonb,
   boolean,
   integer,
+  real,
   timestamp,
 } from "drizzle-orm/pg-core";
 
@@ -206,6 +207,58 @@ export const meetings = pgTable("meetings", {
 });
 
 export type MeetingRow = typeof meetings.$inferSelect;
+
+// Click tracking: short links put in the mails sent from the CRM.
+export const trackedLinks = pgTable("tracked_links", {
+  code: text("code").primaryKey(),
+  studioId: integer("studio_id").notNull(),
+  url: text("url").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const linkClicks = pgTable("link_clicks", {
+  id: serial("id").primaryKey(),
+  code: text("code").notNull(),
+  studioId: integer("studio_id").notNull(),
+  url: text("url").notNull(),
+  clickedAt: timestamp("clicked_at").notNull().defaultNow(),
+  userAgent: text("user_agent").notNull().default(""),
+  suspect: boolean("suspect").notNull().default(false), // link scanners / bots
+});
+
+export type LinkClickRow = typeof linkClicks.$inferSelect;
+
+// Current clients (Dani and the next ones) and their jobs.
+export const clients = pgTable("clients", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  studioId: integer("studio_id"),
+  contact: text("contact").notNull().default(""),
+  hourlyRate: integer("hourly_rate").notNull().default(25),
+  notes: text("notes").notNull().default(""),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export type ClientRow = typeof clients.$inferSelect;
+
+// status: in_progress | delivered | invoiced | paid
+export const clientJobs = pgTable("client_jobs", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id").notNull(),
+  title: text("title").notNull(),
+  status: text("status").notNull().default("in_progress"),
+  hours: real("hours").notNull().default(0),
+  rate: integer("rate").notNull().default(25),
+  dueDate: timestamp("due_date"),
+  deliveredAt: timestamp("delivered_at"),
+  invoicedAt: timestamp("invoiced_at"),
+  paidAt: timestamp("paid_at"),
+  notes: text("notes").notNull().default(""),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export type ClientJobRow = typeof clientJobs.$inferSelect;
 
 // Small admin key/value store (Gmail connection, CRM goals).
 export const adminKv = pgTable("admin_kv", {

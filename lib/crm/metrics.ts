@@ -40,7 +40,7 @@ export type Missions = {
 
 export type Score = {
   total: number | null;
-  parts: { label: string; value: number | null; detail: string }[];
+  parts: { label: string; value: number | null; detail: string; weight: number; group: "Resultados" | "Constancia" }[];
   results: { contacted: number; replied: number; responseRate: number | null; interested: number; clients: number };
 };
 
@@ -221,7 +221,8 @@ export function buildScore(
   states: StudioState[],
   messages: StudioMessageRow[],
   goals: CrmGoals,
-  now = Date.now()
+  now = Date.now(),
+  meetings: { studioId: number | null; startsAt: Date | string }[] = []
 ): Score {
   const weekAgo = now - 7 * DAY;
   const replyWindow = goals.replyWithinHours * HOUR;
@@ -253,27 +254,71 @@ export function buildScore(
 
   // 3. Follow-ups: conversations waiting on them that are not overdue.
   const waiting = states.filter((s) => s.awaitingThem);
-  const overdue = waiting.filter((s) => s.waitingHours >= goals.followUpAfterDays * 24).length;
+  const overdue = waiting.filter((s) => s.followUpAt !== null && now - s.followUpAt > 2 * DAY).length;
+
+  // Results (last 30 days) weigh more than activity: what matters is getting
+  // answers, meetings and clients, not only sending mails.
+  const monthAgo = now - 30 * DAY;
+  const contactedMonth = states.filter((s) => s.lastOut && new Date(s.lastOut.sentAt).getTime() >= monthAgo);
+  const answeredMonth = states.filter((s) => s.lastIn && new Date(s.lastIn.sentAt).getTime() >= monthAgo).length;
+  const meetingStudios = new Set(
+    meetings.filter((m) => m.studioId && new Date(m.startsAt).getTime() >= monthAgo).map((m) => m.studioId)
+  );
+  const hot = states.filter(
+    (s) => ["meeting", "high"].includes(s.studio.interest) || meetingStudios.has(s.studio.id)
+  ).length;
+  const clientsWon = states.filter((s) => s.studio.status === "client").length;
 
   const parts: Score["parts"] = [
     {
+      label: "Respuestas conseguidas",
+      group: "Resultados",
+      weight: 2,
+      value: contactedMonth.length > 0 ? Math.min(1, answeredMonth / contactedMonth.length / 0.2) : null,
+      detail:
+        contactedMonth.length > 0
+          ? `${answeredMonth} respuestas de ${contactedMonth.length} estudios contactados en 30 días (meta: 20%)`
+          : "Todavía no hay contactos este mes",
+    },
+    {
+      label: "Interesados y reuniones",
+      group: "Resultados",
+      weight: 2,
+      value: contactedMonth.length > 0 || hot > 0 ? Math.min(1, hot / 2) : null,
+      detail: `${hot} con interés alto o reunión (meta: 2 por mes)`,
+    },
+    {
+      label: "Clientes nuevos",
+      group: "Resultados",
+      weight: 2,
+      value: Math.min(1, clientsWon / 2),
+      detail: `${clientsWon} de 2 (tu objetivo: sumar 2 estudios como Dani)`,
+    },
+    {
       label: "Respuestas a tiempo",
+      group: "Constancia",
+      weight: 1,
       value: due > 0 ? onTime / due : null,
       detail: due > 0 ? `${onTime} de ${due} contestados en menos de ${goals.replyWithinHours} h` : "Sin respuestas que contestar esta semana",
     },
     {
       label: "Mails nuevos enviados",
+      group: "Constancia",
+      weight: 1,
       value: sendTarget > 0 ? Math.min(1, sentWeek / sendTarget) : null,
       detail: `${sentWeek} de ${sendTarget} (meta: ${goals.dailyNewEmails} por día)`,
     },
     {
       label: "Seguimientos al día",
+      group: "Constancia",
+      weight: 1,
       value: waiting.length > 0 ? 1 - overdue / waiting.length : null,
       detail: waiting.length > 0 ? `${overdue} de ${waiting.length} esperando seguimiento` : "No hay conversaciones esperando",
     },
   ];
-  const values = parts.map((p) => p.value).filter((v): v is number => v !== null);
-  const total = values.length ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 100) : null;
+  const scored = parts.filter((p) => p.value !== null);
+  const weight = scored.reduce((a, p) => a + p.weight, 0);
+  const total = weight ? Math.round((scored.reduce((a, p) => a + p.value! * p.weight, 0) / weight) * 100) : null;
 
   const contacted = states.filter((s) => s.lastOut).length;
   const replied = states.filter((s) => s.lastIn).length;

@@ -10,6 +10,8 @@ import { Settings } from "@/components/admin/crm/Settings";
 import { LiveSync } from "@/components/admin/crm/LiveSync";
 import { Calendar } from "@/components/admin/crm/Calendar";
 import { FollowUp } from "@/components/admin/crm/FollowUp";
+import { Clients } from "@/components/admin/crm/Clients";
+import { getClients } from "@/lib/actions/clients";
 
 const TABS = [
   { id: "panel", label: "Panel" },
@@ -17,6 +19,7 @@ const TABS = [
   { id: "bandeja", label: "Bandeja" },
   { id: "seguimiento", label: "Seguimiento" },
   { id: "calendario", label: "Calendario" },
+  { id: "clientes", label: "Clientes" },
   { id: "estudios", label: "Estudios" },
   { id: "ajustes", label: "Ajustes" },
 ] as const;
@@ -34,16 +37,23 @@ export default async function StudiosPage({
   const newMeetingFor = typeof params.new === "string" ? Number(params.new) : undefined;
 
   const data = await getCrmData();
+  const clientData = tab === "clientes" ? await getClients() : null;
   const now = data.now;
   const states = buildStates(data.studios, data.messages, data.goals, now);
   const missions = buildMissions(states, data.goals, data.meetings, now);
-  const score = buildScore(states, data.messages, data.goals, now);
+  const score = buildScore(states, data.messages, data.goals, now, data.meetings);
   const badges: Record<string, number> = {
     panel: missions.reply.length + missions.followUp.length + Math.max(missions.send.goal - missions.send.done, 0),
     bandeja: missions.reply.length,
     seguimiento: missions.followUp.length,
     calendario: missions.meetingsToday.length + missions.schedule.length,
   };
+
+  // Subject of each studio's latest mail to us, to answer with "Re: ...".
+  const replySubjects: Record<number, string> = {};
+  for (const m of [...data.messages].sort((a, b) => new Date(a.sentAt).getTime() - new Date(b.sentAt).getTime())) {
+    if (m.direction === "in" && m.subject) replySubjects[m.studioId] = m.subject;
+  }
 
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
@@ -102,6 +112,9 @@ export default async function StudiosPage({
           />
         )}
         {tab === "pipeline" && <Pipeline states={states} />}
+        {tab === "clientes" && clientData && (
+          <Clients clients={clientData.clients} jobs={clientData.jobs} rates={data.rates} now={now} />
+        )}
         {tab === "seguimiento" && (
           <FollowUp states={states} now={now} followUpAfterDays={data.goals.followUpAfterDays} />
         )}
@@ -110,11 +123,15 @@ export default async function StudiosPage({
             studios={data.studios}
             openId={openId}
             sendMode={!data.gmail ? "none" : data.gmail.canSend ? "ready" : "reconnect"}
+            rates={data.rates}
+            clicks={data.clicks}
+            replySubjects={replySubjects}
           />}
         {tab === "ajustes" && (
           <Settings
             gmail={data.gmail}
             goals={data.goals}
+            rates={data.rates}
             hasAi={data.hasAi}
             notice={notice}
             callbackUrl={callbackUrl}

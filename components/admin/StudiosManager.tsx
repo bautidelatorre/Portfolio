@@ -4,6 +4,11 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { StudioRow } from "@/lib/db/schema";
 import { NICHES, addNicheLink, guessStudioNiche, nicheUrl } from "@/lib/niches";
+import { TEMPLATE_LABELS, replyTemplate, type TemplateId } from "@/lib/studios/replies";
+import type { Rates } from "@/lib/crm/rates";
+import type { LinkClickRow } from "@/lib/db/schema";
+import { QuoteCalculator } from "@/components/admin/crm/QuoteCalculator";
+import { fmtDateTime } from "@/lib/crm/time";
 import {
   createStudio,
   deleteStudio,
@@ -69,10 +74,16 @@ export function StudiosManager({
   studios,
   openId,
   sendMode = "none",
+  rates,
+  clicks = [],
+  replySubjects = {},
 }: {
   studios: StudioRow[];
   openId?: number;
   sendMode?: "none" | "reconnect" | "ready";
+  rates: Rates;
+  clicks?: LinkClickRow[];
+  replySubjects?: Record<number, string>;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -174,11 +185,14 @@ export function StudiosManager({
             studio={studio}
             startOpen={studio.id === openId}
             sendMode={sendMode}
-            onSend={(subject, body, done, allowRepeat) => {
+            rates={rates}
+            clicks={clicks.filter((c) => c.studioId === studio.id)}
+            replySubject={replySubjects[studio.id]}
+            onSend={(subject, body, done, allowRepeat, reply) => {
               setError(null);
               setNotice(null);
               startTransition(async () => {
-                let result = await sendStudioEmail(studio.id, subject, body, allowRepeat);
+                let result = await sendStudioEmail(studio.id, subject, body, allowRepeat, reply);
                 if (
                   result.error?.startsWith("Ya le mandaste") &&
                   confirm(`${result.error}\n\n¿Seguro que querés mandarle otro?`)
@@ -188,7 +202,11 @@ export function StudiosManager({
                 if (result.error && !result.error.startsWith("Ya le mandaste")) setError(result.error);
                 else if (!result.error) {
                   done();
-                  setNotice(`Mail enviado a ${studio.name} ✓. Pasó a "Mail enviado" y ya no aparece en "Por contactar".`);
+                  setNotice(
+                    reply
+                      ? `Respuesta enviada a ${studio.name} ✓`
+                      : `Mail enviado a ${studio.name} ✓. Pasó a "Mail enviado" y ya no aparece en "Por contactar".`
+                  );
                 }
                 router.refresh();
               });
@@ -211,6 +229,9 @@ function StudioCard({
   studio,
   startOpen,
   sendMode,
+  rates,
+  clicks,
+  replySubject,
   onSend,
   disabled,
   onInterest,
@@ -221,7 +242,10 @@ function StudioCard({
   studio: StudioRow;
   startOpen: boolean;
   sendMode: "none" | "reconnect" | "ready";
-  onSend: (subject: string, body: string, done: () => void, allowRepeat: boolean) => void;
+  rates: Rates;
+  clicks: LinkClickRow[];
+  replySubject?: string;
+  onSend: (subject: string, body: string, done: () => void, allowRepeat: boolean, reply: boolean) => void;
   disabled: boolean;
   onInterest: (interest: string) => void;
   onStatus: (status: string) => void;
@@ -230,8 +254,38 @@ function StudioCard({
 }) {
   const [open, setOpen] = useState<"message" | "edit" | null>(startOpen ? "message" : null);
   const generated = useMemo(() => buildMessage(studio), [studio]);
-  const [subject, setSubject] = useState(generated.subject);
-  const [body, setBody] = useState(generated.body);
+  const contacted = studio.status !== "pending" || !!studio.lastContactAt;
+  const replied = !!replySubject || ["replied", "client"].includes(studio.status);
+  const suggested: TemplateId = !contacted
+    ? "first"
+    : !replied
+      ? "followup"
+      : studio.interest === "meeting"
+        ? "meeting"
+        : studio.interest === "none"
+          ? "rejected"
+          : studio.interest === "high"
+            ? "price"
+            : "thinking";
+  const [template, setTemplate] = useState<TemplateId>(suggested);
+  const reSubject = `Re: ${(replySubject || generated.subject).replace(/^re:\s*/i, "")}`;
+  const [subject, setSubject] = useState(suggested === "first" ? generated.subject : reSubject);
+  const [body, setBody] = useState(
+    suggested === "first" ? generated.body : replyTemplate(suggested, studio, rates)
+  );
+  const [quoting, setQuoting] = useState(false);
+  const realClicks = [...clicks].sort((a, b) => new Date(b.clickedAt).getTime() - new Date(a.clickedAt).getTime());
+
+  function pickTemplate(id: TemplateId) {
+    setTemplate(id);
+    if (id === "first") {
+      setSubject(generated.subject);
+      setBody(generated.body);
+    } else {
+      setSubject(reSubject);
+      setBody(replyTemplate(id, studio, rates));
+    }
+  }
   const [copied, setCopied] = useState(false);
   const [sentOk, setSentOk] = useState(false);
   const guessedNiche = useMemo(
@@ -272,6 +326,15 @@ function StudioCard({
               {STATUS_LABELS[status]}
             </span>
             <InterestBadge interest={studio.interest} />
+            {realClicks.length > 0 && (
+              <span
+                className="rounded-full bg-sky-50 px-2 py-0.5 text-xs text-sky-700"
+                title={realClicks.map((c) => `${fmtDateTime(c.clickedAt)} · ${c.url}`).join("\n")}
+              >
+                Abrió tus links {realClicks.length === 1 ? "1 vez" : `${realClicks.length} veces`} · último{" "}
+                {fmtDateTime(realClicks[0]!.clickedAt)}
+              </span>
+            )}
           </div>
           {studio.interestSummary && (
             <p className="mt-2 rounded-lg bg-black/[0.03] p-2 text-sm">
@@ -375,6 +438,46 @@ function StudioCard({
 
       {open === "message" && (
         <div className="mt-4 space-y-2 border-t border-border pt-4 text-sm">
+          <div className="flex flex-wrap gap-1.5">
+            {(Object.keys(TEMPLATE_LABELS) as TemplateId[]).map((id) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => pickTemplate(id)}
+                className={`rounded-full border px-3 py-1 text-xs transition ${
+                  template === id ? "border-foreground bg-foreground text-background" : "border-border hover:bg-black/5"
+                }`}
+              >
+                {TEMPLATE_LABELS[id]}
+                {id === suggested && id !== template ? " ★" : ""}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => setQuoting((v) => !v)}
+              className="ml-auto rounded-full border border-border px-3 py-1 text-xs hover:bg-black/5"
+            >
+              {quoting ? "Cerrar cotizador" : "Cotizar"}
+            </button>
+          </div>
+          {template !== "first" && (
+            <p className="text-xs text-muted">
+              Se envía como respuesta en la misma conversación de Gmail. Completá lo que esté entre [corchetes].
+            </p>
+          )}
+          {quoting && (
+            <QuoteCalculator
+              rates={rates}
+              language={studio.language}
+              onInsert={(text) => {
+                const lines = body.split("\n");
+                const sign = lines.findIndex((l) => /^(saludos|best regards)/i.test(l.trim()));
+                if (sign === -1) setBody(`${body}\n\n${text}`);
+                else setBody([...lines.slice(0, sign), text, "", ...lines.slice(sign)].join("\n"));
+                setQuoting(false);
+              }}
+            />
+          )}
           <label className="block font-medium">Asunto</label>
           <input value={subject} onChange={(e) => setSubject(e.target.value)} className={field} />
           <div className="flex flex-wrap items-center gap-2 rounded-lg bg-violet-50 p-2.5 text-violet-900">
@@ -436,16 +539,17 @@ function StudioCard({
                 type="button"
                 disabled={disabled}
                 onClick={() => {
-                  const already = studio.status !== "pending" || !!studio.lastContactAt;
+                  const reply = template !== "first";
+                  const already = !reply && contacted;
                   if (
                     !confirm(
                       already
                         ? `Ojo: este estudio figura como "${STATUS_LABELS[status]}" y ya fue contactado. ¿Mandarle otro mail a ${email}?`
-                        : `¿Enviar este mail a ${email}?`
+                        : `¿Enviar ${reply ? "esta respuesta" : "este mail"} a ${email}?`
                     )
                   )
                     return;
-                  onSend(subject, body, () => setSentOk(true), already);
+                  onSend(subject, body, () => setSentOk(true), already, reply);
                 }}
                 className="rounded-full bg-emerald-600 px-4 py-1.5 font-medium text-white transition hover:opacity-90 disabled:opacity-50"
               >

@@ -4,18 +4,22 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { disconnectGmailAction, saveGoals } from "@/lib/actions/studios";
 import type { CrmGoals } from "@/lib/crm/kv";
+import type { Rates } from "@/lib/crm/rates";
+import { RatesEditor } from "./RatesEditor";
 
 const field = "mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm";
 
 export function Settings({
   gmail,
   goals,
+  rates,
   hasAi,
   notice,
   callbackUrl,
 }: {
   gmail: { email: string; connectedAt: string; canSend: boolean; canMeet: boolean } | null;
   goals: CrmGoals;
+  rates: Rates;
   hasAi: boolean;
   notice: string | null;
   callbackUrl: string;
@@ -151,6 +155,7 @@ export function Settings({
           {saved && <span className="ml-3 text-muted">{saved}</span>}
         </form>
       </section>
+      <RatesEditor rates={rates} />
     </div>
   );
 }

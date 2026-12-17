@@ -116,9 +116,14 @@ export function Dashboard({ missions, score }: { missions: Missions; score: Scor
         <section className="flex flex-col gap-5 rounded-2xl border border-border bg-white p-5 sm:flex-row sm:items-center">
           <ScoreRing value={score.total} />
           <div className="flex-1 space-y-3">
-            <p className="text-sm text-muted">Cumplimiento de los últimos 7 días</p>
-            {score.parts.map((p) => (
+            <p className="text-sm text-muted">
+              Resultados de los últimos 30 días (valen el doble) y constancia de los últimos 7
+            </p>
+            {score.parts.map((p, i) => (
               <div key={p.label}>
+                {(i === 0 || score.parts[i - 1]!.group !== p.group) && (
+                  <p className="mb-1 text-xs font-semibold tracking-wide text-muted uppercase">{p.group}</p>
+                )}
                 <div className="flex justify-between text-sm">
                   <span className="font-medium">{p.label}</span>
                   <span className="tabular-nums">{p.value === null ? "—" : `${Math.round(p.value * 100)}%`}</span>

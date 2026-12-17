@@ -178,7 +178,8 @@ export async function gmailSend(
   connection: GmailConnection,
   to: string,
   subject: string,
-  body: string
+  body: string,
+  threadId?: string
 ) {
   if (!canSend(connection)) {
     throw new Error("Falta el permiso de envío: reconectá Gmail en Ajustes.");
@@ -197,7 +198,7 @@ export async function gmailSend(
   const res = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ raw: Buffer.from(raw, "utf8").toString("base64url") }),
+    body: JSON.stringify({ raw: Buffer.from(raw, "utf8").toString("base64url"), ...(threadId ? { threadId } : {}) }),
   });
   if (!res.ok) {
     const text = await res.text();

@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import {
   meetings,
+  linkClicks,
+  type LinkClickRow,
   studioMessages,
   studios,
   type MeetingRow,
@@ -18,6 +20,8 @@ import { getGoals, kvGet, kvSet, type CrmGoals } from "@/lib/crm/kv";
 import { canMeet, canSend, disconnectGmail, getGmailConnection, gmailSend } from "@/lib/crm/gmail";
 import { isEmail } from "@/lib/studios/templates";
 import { syncGmail, type SyncResult } from "@/lib/crm/sync";
+import { trackLinks } from "@/lib/crm/tracking";
+import { DEFAULT_RATES, type Rates } from "@/lib/crm/rates";
 import { createMeetEvent, deleteMeetEvent, googleMeetings, type CalendarMeeting } from "@/lib/crm/calendar";
 
 async function requireAdmin() {
@@ -138,6 +142,8 @@ export type CrmData = {
   studios: StudioRow[];
   messages: StudioMessageRow[];
   meetings: CalendarMeeting[];
+  clicks: LinkClickRow[];
+  rates: Rates;
   goals: CrmGoals;
   gmail: { email: string; connectedAt: string; canSend: boolean; canMeet: boolean } | null;
   lastSync: string | null;
@@ -148,13 +154,15 @@ export type CrmData = {
 export async function getCrmData(): Promise<CrmData> {
   await requireAdmin();
   await ensureTable();
-  const [studioRows, messages, meetingRows, goals, connection, lastSync] = await Promise.all([
+  const [studioRows, messages, meetingRows, goals, connection, lastSync, clicks, rates] = await Promise.all([
     db.select().from(studios).orderBy(asc(studios.priority), asc(studios.name)),
     db.select().from(studioMessages),
     db.select().from(meetings).orderBy(asc(meetings.startsAt)),
     getGoals(),
     getGmailConnection(),
     kvGet<string>("gmail_last_sync"),
+    db.select().from(linkClicks),
+    getRates(),
   ]);
   const now = Date.now();
   const external = await googleMeetings(
@@ -170,6 +178,8 @@ export async function getCrmData(): Promise<CrmData> {
     studios: studioRows,
     messages,
     meetings: allMeetings,
+    clicks: clicks.filter((c) => !c.suspect),
+    rates,
     goals,
     gmail: connection
       ? { email: connection.email, connectedAt: connection.connectedAt, canSend: canSend(connection), canMeet: canMeet(connection) }
@@ -228,8 +238,10 @@ export async function sendStudioEmail(
   id: number,
   subject: string,
   body: string,
-  allowRepeat = false
+  allowRepeat = false,
+  reply = false // an answer to their mail: goes in the same Gmail thread
 ): Promise<Result> {
+  if (reply) allowRepeat = true;
   return run(async () => {
     const [studio] = await db.select().from(studios).where(eq(studios.id, id));
     if (!studio) throw new Error("No encontré el estudio.");
@@ -256,7 +268,15 @@ export async function sendStudioEmail(
     if (!subject.trim() || !body.trim()) throw new Error("Falta el asunto o el mensaje.");
     const connection = await getGmailConnection();
     if (!connection) throw new Error("Primero conectá Gmail en Ajustes.");
-    const sent = await gmailSend(connection, to, subject.trim(), body);
+    let threadId: string | undefined;
+    if (reply) {
+      const last = (await db.select().from(studioMessages).where(eq(studioMessages.studioId, id)))
+        .filter((m) => m.direction === "in" && m.threadId)
+        .sort((a, b) => new Date(b.sentAt).getTime() - new Date(a.sentAt).getTime())[0];
+      threadId = last?.threadId || undefined;
+    }
+    const trackedBody = await trackLinks(id, body);
+    const sent = await gmailSend(connection, to, subject.trim(), trackedBody, threadId);
     const now = new Date();
     await db
       .insert(studioMessages)
@@ -349,7 +369,7 @@ export async function deleteMeeting(id: number): Promise<Result> {
 
 export type CrmNotification = {
   id: string;
-  kind: "meeting" | "reply" | "schedule";
+  kind: "meeting" | "reply" | "schedule" | "click";
   title: string;
   detail: string;
   href: string;
@@ -421,7 +441,26 @@ export async function getNotifications(): Promise<CrmNotification[]> {
         });
       }
     }
-    const order = { meeting: 0, schedule: 1, reply: 2 } as const;
+    // Someone opened a link we sent them in the last 24 h: a good moment to write.
+    const recentClicks = (await db.select().from(linkClicks)).filter(
+      (c) => !c.suspect && now - new Date(c.clickedAt).getTime() < 24 * 3_600_000
+    );
+    const clickedBy = new Map<number, LinkClickRow>();
+    for (const c of recentClicks) {
+      const prev = clickedBy.get(c.studioId);
+      if (!prev || new Date(c.clickedAt) > new Date(prev.clickedAt)) clickedBy.set(c.studioId, c);
+    }
+    for (const [studioId, c] of clickedBy) {
+      out.push({
+        id: `c${studioId}`,
+        kind: "click",
+        title: `${names.get(studioId) ?? "Un estudio"} abrió tu link`,
+        detail: c.url.replace(/^https:\/\/(www\.)?/, ""),
+        href: `/admin/studios?tab=estudios&studio=${studioId}#studio-${studioId}`,
+        at: new Date(c.clickedAt).toISOString(),
+      });
+    }
+    const order = { meeting: 0, schedule: 1, reply: 2, click: 3 } as const;
     return out.sort((a, b) => order[a.kind] - order[b.kind] || a.at.localeCompare(b.at));
   } catch {
     return [];
@@ -473,5 +512,27 @@ export async function markRejected(id: number): Promise<Result> {
       .update(studios)
       .set({ status: "rejected", nextFollowUp: null, updatedAt: new Date() })
       .where(eq(studios.id, id))
+  );
+}
+
+export async function getRates(): Promise<Rates> {
+  const stored = await kvGet<Partial<Rates>>("crm_rates");
+  return { ...DEFAULT_RATES, ...(stored ?? {}) };
+}
+
+export async function saveRates(rates: Rates): Promise<Result> {
+  return run(() =>
+    kvSet("crm_rates", {
+      hourly: Math.max(1, Number(rates.hourly) || 25),
+      currency: rates.currency.trim() || "USD",
+      packages: rates.packages
+        .filter((p) => p.name.trim())
+        .map((p, i) => ({
+          id: p.id || `p${i}`,
+          name: p.name.trim(),
+          nameEn: p.nameEn.trim() || p.name.trim(),
+          hours: Math.max(0.5, Number(p.hours) || 1),
+        })),
+    })
   );
 }
