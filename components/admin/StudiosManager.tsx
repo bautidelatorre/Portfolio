@@ -77,8 +77,14 @@ export function StudiosManager({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<"all" | StudioStatus>("all");
+  // Default view: only studios still to contact, so a studio that already got
+  // a mail disappears from here and can't be written to twice by mistake.
+  const [filter, setFilter] = useState<"all" | StudioStatus>(() => {
+    const opened = studios.find((s) => s.id === openId);
+    return opened ? (opened.status as StudioStatus) : "pending";
+  });
   const [adding, setAdding] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   function act(fn: () => Promise<{ error?: string }>, after?: () => void) {
     setError(null);
@@ -92,15 +98,24 @@ export function StudiosManager({
 
   const counts = useMemo(() => {
     const c: Record<string, number> = { all: studios.length };
-    for (const s of studios) c[s.status] = (c[s.status] ?? 0) + 1;
+    for (const s of studios) {
+      const key = s.status === "pending" && s.lastContactAt ? "sent" : s.status;
+      c[key] = (c[key] ?? 0) + 1;
+    }
     return c;
   }, [studios]);
 
-  const visible = filter === "all" ? studios : studios.filter((s) => s.status === filter);
+  const visible =
+    filter === "all"
+      ? studios
+      : filter === "pending"
+        ? studios.filter((s) => s.status === "pending" && !s.lastContactAt)
+        : studios.filter((s) => s.status === filter);
 
   return (
     <div className="mt-6">
       {error && <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">{error}</p>}
+      {notice && <p className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{notice}</p>}
 
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {(["all", ...STATUSES] as const).map((s) => (
@@ -159,9 +174,25 @@ export function StudiosManager({
             studio={studio}
             startOpen={studio.id === openId}
             sendMode={sendMode}
-            onSend={(subject, body, done) =>
-              act(() => sendStudioEmail(studio.id, subject, body), done)
-            }
+            onSend={(subject, body, done, allowRepeat) => {
+              setError(null);
+              setNotice(null);
+              startTransition(async () => {
+                let result = await sendStudioEmail(studio.id, subject, body, allowRepeat);
+                if (
+                  result.error?.startsWith("Ya le mandaste") &&
+                  confirm(`${result.error}\n\n¿Seguro que querés mandarle otro?`)
+                ) {
+                  result = await sendStudioEmail(studio.id, subject, body, true);
+                }
+                if (result.error && !result.error.startsWith("Ya le mandaste")) setError(result.error);
+                else if (!result.error) {
+                  done();
+                  setNotice(`Mail enviado a ${studio.name} ✓. Pasó a "Mail enviado" y ya no aparece en "Por contactar".`);
+                }
+                router.refresh();
+              });
+            }}
             disabled={isPending}
             onInterest={(interest) => act(() => setStudioInterest(studio.id, interest))}
             onStatus={(status) => act(() => setStudioStatus(studio.id, status))}
@@ -190,7 +221,7 @@ function StudioCard({
   studio: StudioRow;
   startOpen: boolean;
   sendMode: "none" | "reconnect" | "ready";
-  onSend: (subject: string, body: string, done: () => void) => void;
+  onSend: (subject: string, body: string, done: () => void, allowRepeat: boolean) => void;
   disabled: boolean;
   onInterest: (interest: string) => void;
   onStatus: (status: string) => void;
@@ -405,8 +436,16 @@ function StudioCard({
                 type="button"
                 disabled={disabled}
                 onClick={() => {
-                  if (!confirm(`¿Enviar este mail a ${email}?`)) return;
-                  onSend(subject, body, () => setSentOk(true));
+                  const already = studio.status !== "pending" || !!studio.lastContactAt;
+                  if (
+                    !confirm(
+                      already
+                        ? `Ojo: este estudio figura como "${STATUS_LABELS[status]}" y ya fue contactado. ¿Mandarle otro mail a ${email}?`
+                        : `¿Enviar este mail a ${email}?`
+                    )
+                  )
+                    return;
+                  onSend(subject, body, () => setSentOk(true), already);
                 }}
                 className="rounded-full bg-emerald-600 px-4 py-1.5 font-medium text-white transition hover:opacity-90 disabled:opacity-50"
               >

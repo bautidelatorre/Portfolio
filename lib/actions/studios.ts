@@ -76,7 +76,18 @@ export async function getStudios(): Promise<StudioRow[]> {
 export async function createStudio(input: StudioInput): Promise<Result> {
   const values = clean(input);
   if (!values.name) return { error: "Falta el nombre del estudio." };
-  return run(() => db.insert(studios).values(values));
+  return run(async () => {
+    // Avoid loading the same studio twice (and writing to it twice).
+    const existing = await db.select().from(studios);
+    const contact = values.contact.trim().toLowerCase();
+    const twin = existing.find(
+      (s) =>
+        s.name.trim().toLowerCase() === values.name.trim().toLowerCase() ||
+        (!!contact && s.contact.trim().toLowerCase() === contact)
+    );
+    if (twin) throw new Error(`Ese estudio ya está cargado como "${twin.name}".`);
+    await db.insert(studios).values(values);
+  });
 }
 
 export async function updateStudio(id: number, input: StudioInput): Promise<Result> {
@@ -211,16 +222,37 @@ export async function seedStudios(): Promise<Result> {
   });
 }
 
+const ALREADY_SENT = "Ya le mandaste un mail a este estudio";
+
 export async function sendStudioEmail(
   id: number,
   subject: string,
-  body: string
+  body: string,
+  allowRepeat = false
 ): Promise<Result> {
   return run(async () => {
     const [studio] = await db.select().from(studios).where(eq(studios.id, id));
     if (!studio) throw new Error("No encontré el estudio.");
     const to = studio.contact.trim();
     if (!isEmail(to)) throw new Error("Este estudio no tiene un mail cargado en Contacto.");
+    if (!allowRepeat) {
+      // Never write twice to the same studio (or address) by mistake.
+      const previous = (await db.select().from(studioMessages))
+        .filter(
+          (m) =>
+            m.direction === "out" &&
+            (m.studioId === id || m.counterpart.toLowerCase() === to.toLowerCase())
+        )
+        .sort((a, b) => new Date(b.sentAt).getTime() - new Date(a.sentAt).getTime())[0];
+      if (previous) {
+        const when = new Date(previous.sentAt).toLocaleDateString("es-AR", {
+          day: "numeric",
+          month: "long",
+          timeZone: "America/Argentina/Cordoba",
+        });
+        throw new Error(`${ALREADY_SENT} el ${when}.`);
+      }
+    }
     if (!subject.trim() || !body.trim()) throw new Error("Falta el asunto o el mensaje.");
     const connection = await getGmailConnection();
     if (!connection) throw new Error("Primero conectá Gmail en Ajustes.");
