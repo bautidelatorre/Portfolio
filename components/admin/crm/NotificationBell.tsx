@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import type { CrmNotification } from "@/lib/actions/studios";
+import { markNotificationsSeen, type CrmNotification } from "@/lib/actions/studios";
 import { fmtDay, fmtTime, dayKey } from "@/lib/crm/time";
 
 const KIND_STYLE: Record<CrmNotification["kind"], string> = {
@@ -25,13 +25,26 @@ export function NotificationBell({ items, today }: { items: CrmNotification[]; t
     return () => document.removeEventListener("mousedown", close);
   }, [open]);
 
-  const urgent = items.filter((i) => i.kind !== "meeting" || dayKey(i.at) === today).length;
+  // Only what is new since the bell was last opened counts; opening it clears
+  // the counter (saved, so it stays cleared on the phone too).
+  const [cleared, setCleared] = useState(false);
+  const fresh = items.filter((i) => !i.seen && (i.kind !== "meeting" || dayKey(i.at) === today));
+  const urgent = cleared ? 0 : fresh.length;
+  const newIds = new Set(fresh.map((i) => i.id));
+
+  function toggle() {
+    setOpen((v) => !v);
+    if (!open && fresh.length > 0) {
+      setCleared(true);
+      void markNotificationsSeen(items.map((i) => `${i.id}@${i.at}`));
+    }
+  }
 
   return (
     <div ref={ref} className="relative">
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggle}
         aria-label="Notificaciones"
         className="relative rounded-full p-1.5 text-muted hover:bg-black/5 hover:text-foreground"
       >
@@ -60,6 +73,11 @@ export function NotificationBell({ items, today }: { items: CrmNotification[]; t
                   <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${KIND_STYLE[n.kind]}`} />
                   <span className="min-w-0">
                     <span className="block font-medium">
+                      {newIds.has(n.id) && (
+                        <span className="mr-1.5 rounded-full bg-red-600 px-1.5 py-px align-middle text-[10px] font-medium text-white">
+                          Nuevo
+                        </span>
+                      )}
                       {n.kind === "meeting" &&
                         `${dayKey(n.at) === today ? "Hoy" : fmtDay(n.at)} ${fmtTime(n.at)} h · `}
                       {n.title}

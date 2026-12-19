@@ -1,8 +1,18 @@
 import type { StudioMessageRow, StudioRow } from "@/lib/db/schema";
 import { Conversations } from "./Conversations";
+import { InboxActions } from "./InboxActions";
 import { InterestBadge, StudioLink } from "./ui";
 
-export function Inbox({ messages, studios }: { messages: StudioMessageRow[]; studios: StudioRow[] }) {
+export function Inbox({
+  messages,
+  studios,
+  dismissed: dismissedIds = [],
+}: {
+  messages: StudioMessageRow[];
+  studios: StudioRow[];
+  dismissed?: string[];
+}) {
+  const dismissed = new Set(dismissedIds);
   const byId = new Map(studios.map((s) => [s.id, s]));
   const recent = [...messages]
     .sort((a, b) => new Date(b.sentAt).getTime() - new Date(a.sentAt).getTime())
@@ -16,7 +26,7 @@ export function Inbox({ messages, studios }: { messages: StudioMessageRow[]; stu
   }
   return (
     <div className="space-y-6">
-    <Conversations messages={messages} studios={studios} />
+    <Conversations messages={messages} studios={studios} dismissed={dismissed} />
     <h3 className="text-sm font-semibold text-muted">Todos los mails</h3>
     <ul className="divide-y divide-border rounded-2xl border border-border bg-white">
       {recent.map((m) => {
@@ -41,8 +51,11 @@ export function Inbox({ messages, studios }: { messages: StudioMessageRow[]; stu
               </div>
               <p className="truncate">{m.subject || "(sin asunto)"}</p>
               {m.snippet && <p className="line-clamp-2 text-muted">{m.snippet}</p>}
-              <div className="mt-1 flex flex-wrap gap-3 text-xs">
-                {m.threadId && (
+              <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
+                {inbound && studio && (
+                  <InboxActions studioId={studio.id} messageId={m.id} dismissed={dismissed.has(m.id)} />
+                )}
+                {m.threadId && !m.id.startsWith("web-") && (
                   <a
                     href={`https://mail.google.com/mail/u/0/#all/${m.threadId}`}
                     target="_blank"

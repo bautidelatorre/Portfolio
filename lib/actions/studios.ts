@@ -23,6 +23,7 @@ import { FOUND_EMAILS } from "@/lib/studios/contact-emails";
 import { REPLIED_STUDIOS } from "@/lib/studios/replied-studios";
 import { syncGmail, type SyncResult } from "@/lib/crm/sync";
 import { trackLinks } from "@/lib/crm/tracking";
+import { bellKey, getDismissed, getSeen, markBell, setDismissed } from "@/lib/crm/seen";
 import { DEFAULT_RATES, withRanges, type Rates } from "@/lib/crm/rates";
 import { createMeetEvent, deleteMeetEvent, googleMeetings, type CalendarMeeting } from "@/lib/crm/calendar";
 
@@ -151,6 +152,7 @@ export type CrmData = {
   lastSync: string | null;
   hasAi: boolean;
   now: number;
+  dismissed: string[];
 };
 
 export async function getCrmData(): Promise<CrmData> {
@@ -168,6 +170,7 @@ export async function getCrmData(): Promise<CrmData> {
     db.select().from(linkClicks),
     getRates(),
   ]);
+  const dismissed = [...(await getDismissed())];
   const now = Date.now();
   const external = await googleMeetings(
     studioRows,
@@ -191,6 +194,7 @@ export async function getCrmData(): Promise<CrmData> {
     lastSync,
     hasAi: !!process.env.ANTHROPIC_API_KEY,
     now,
+    dismissed,
   };
 }
 
@@ -378,6 +382,7 @@ export type CrmNotification = {
   detail: string;
   href: string;
   at: string;
+  seen?: boolean; // already counted when Bauti opened the bell
 };
 
 // For the bell in the admin header: today's and tomorrow's meetings, studios
@@ -402,6 +407,7 @@ export async function getNotifications(): Promise<CrmNotification[]> {
       )),
     ];
     const names = new Map(studioRows.map((s) => [s.id, s.name]));
+    const [dismissed, seen] = await Promise.all([getDismissed(), getSeen()]);
     const out: CrmNotification[] = [];
     for (const m of meetingRows) {
       const t = new Date(m.startsAt).getTime();
@@ -434,7 +440,7 @@ export async function getNotifications(): Promise<CrmNotification[]> {
         });
       }
       const last = lastBy.get(s.id);
-      if (last?.direction === "in") {
+      if (last?.direction === "in" && !dismissed.has(last.id)) {
         out.push({
           id: `r${s.id}`,
           kind: "reply",
@@ -465,10 +471,25 @@ export async function getNotifications(): Promise<CrmNotification[]> {
       });
     }
     const order = { meeting: 0, schedule: 1, reply: 2, click: 3 } as const;
-    return out.sort((a, b) => order[a.kind] - order[b.kind] || a.at.localeCompare(b.at));
+    return out
+      .map((n) => ({ ...n, seen: seen.bell.has(bellKey(n)) }))
+      .sort((a, b) => order[a.kind] - order[b.kind] || a.at.localeCompare(b.at));
   } catch {
     return [];
   }
+}
+
+// The bell was opened: what it shows stops counting as new.
+export async function markNotificationsSeen(keys: string[]): Promise<Result> {
+  return run(() => markBell(keys.slice(0, 200)));
+}
+
+// Bandeja: an inbound mail that needs no answer ("Descartar"), or undo it.
+export async function dismissMessage(messageId: string, dismissed = true): Promise<Result> {
+  return run(async () => {
+    await setDismissed(messageId, dismissed);
+    revalidatePath("/admin", "layout");
+  });
 }
 
 // Seguimiento tab: we recontacted a studio (or just postpone it) and choose

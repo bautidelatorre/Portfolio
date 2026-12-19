@@ -6,6 +6,7 @@ import { StudiosManager } from "@/components/admin/StudiosManager";
 import { Dashboard } from "@/components/admin/crm/Dashboard";
 import { Pipeline } from "@/components/admin/crm/Pipeline";
 import { Inbox } from "@/components/admin/crm/Inbox";
+import { getSeen, markTab } from "@/lib/crm/seen";
 import { Settings } from "@/components/admin/crm/Settings";
 import { LiveSync } from "@/components/admin/crm/LiveSync";
 import { Calendar } from "@/components/admin/crm/Calendar";
@@ -40,15 +41,32 @@ export default async function StudiosPage({
   const data = await getCrmData();
   const clientData = tab === "clientes" ? await getClients() : null;
   const now = data.now;
-  const states = buildStates(data.studios, data.messages, data.goals, now);
+  const dismissed = new Set(data.dismissed);
+  const states = buildStates(data.studios, data.messages, data.goals, now, dismissed);
   const missions = buildMissions(states, data.goals, data.meetings, now);
   const score = buildScore(states, data.messages, data.goals, now, data.meetings);
-  const badges: Record<string, number> = {
-    panel: missions.reply.length + missions.followUp.length + Math.max(missions.send.goal - missions.send.done, 0),
-    bandeja: missions.reply.length,
-    seguimiento: missions.followUp.length,
-    calendario: missions.meetingsToday.length + missions.schedule.length,
+  // Red counters count only items not seen yet in that tab; opening a tab
+  // marks what it shows as seen, so its counter goes away.
+  const today = new Date(now).toISOString().slice(0, 10);
+  const replyKeys = missions.reply.map((r) => `r${r.state.studio.id}-${r.state.lastIn?.id ?? ""}`);
+  const followKeys = missions.followUp.map((f) => `f${f.state.studio.id}-${f.state.followUpAt ?? ""}`);
+  const sendLeft = Math.max(missions.send.goal - missions.send.done, 0);
+  const tabKeys: Record<string, string[]> = {
+    panel: [...replyKeys, ...followKeys, ...(sendLeft > 0 ? [`send-${today}`] : [])],
+    bandeja: replyKeys,
+    seguimiento: followKeys,
+    calendario: [
+      ...missions.meetingsToday.map((m) => `m${m.id}`),
+      ...missions.schedule.map((s) => `s${s.state.studio.id}-${s.state.lastIn?.id ?? ""}`),
+    ],
   };
+  if (tabKeys[tab]?.length) await markTab(tab, tabKeys[tab]);
+  const seen = await getSeen();
+  const badges: Record<string, number> = {};
+  for (const [id, keys] of Object.entries(tabKeys)) {
+    const unseen = keys.filter((k) => !seen.tabs[id]?.has(k));
+    badges[id] = unseen.reduce((n, k) => n + (k === `send-${today}` ? sendLeft : 1), 0);
+  }
 
   // Subject of each studio's latest mail to us, to answer with "Re: ...".
   const replySubjects: Record<number, string> = {};
@@ -143,7 +161,7 @@ export default async function StudiosPage({
         {tab === "seguimiento" && (
           <FollowUp states={states} now={now} followUpAfterDays={data.goals.followUpAfterDays} />
         )}
-        {tab === "bandeja" && <Inbox messages={data.messages} studios={data.studios} />}
+        {tab === "bandeja" && <Inbox messages={data.messages} studios={data.studios} dismissed={data.dismissed} />}
         {tab === "estudios" && <StudiosManager
             studios={data.studios}
             openId={openId}

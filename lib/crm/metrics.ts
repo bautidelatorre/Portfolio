@@ -65,7 +65,9 @@ export function buildStates(
   studios: StudioRow[],
   messages: StudioMessageRow[],
   goals: CrmGoals,
-  now = Date.now()
+  now = Date.now(),
+  // Inbound mails dismissed from the Bandeja: they don't need an answer.
+  dismissed: Set<string> = new Set()
 ): StudioState[] {
   const byStudio = new Map<number, StudioMessageRow[]>();
   for (const m of messages) {
@@ -84,7 +86,7 @@ export function buildStates(
     const t = (m: StudioMessageRow | null) => (m ? new Date(m.sentAt).getTime() : 0);
     const outsSinceReply = outs.filter((m) => t(m) > t(lastIn)).length;
     const closed = studio.status === "discarded";
-    const needsReply = !closed && !!lastIn && t(lastIn) > t(lastOut);
+    const needsReply = !closed && !!lastIn && t(lastIn) > t(lastOut) && !dismissed.has(lastIn.id);
     const awaitingThem =
       !CLOSED.has(studio.status) && studio.status !== "no_reply" && !!lastOut && t(lastOut) > t(lastIn);
 

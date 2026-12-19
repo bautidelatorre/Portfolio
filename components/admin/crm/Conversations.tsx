@@ -1,4 +1,5 @@
 import type { StudioMessageRow, StudioRow } from "@/lib/db/schema";
+import { InboxActions } from "./InboxActions";
 import { InterestBadge, StudioLink } from "./ui";
 
 // Who has to answer next in each conversation, from the last email (synced
@@ -12,7 +13,11 @@ function daysAgo(d: Date) {
   return days <= 0 ? "hoy" : days === 1 ? "hace 1 día" : `hace ${days} días`;
 }
 
-export function splitConversations(messages: StudioMessageRow[], studios: StudioRow[]) {
+export function splitConversations(
+  messages: StudioMessageRow[],
+  studios: StudioRow[],
+  dismissed: Set<string> = new Set()
+) {
   const lastBy = new Map<number, StudioMessageRow>();
   for (const m of messages) {
     const prev = lastBy.get(m.studioId);
@@ -25,8 +30,10 @@ export function splitConversations(messages: StudioMessageRow[], studios: Studio
     const last = lastBy.get(s.id) ?? null;
     if (last) {
       const c = { studio: s, last, at: new Date(last.sentAt) };
-      (last.direction === "in" ? yourTurn : waiting).push(c);
-    } else if (s.status === "replied" && s.lastContactAt) {
+      if (last.direction === "in") {
+        if (!dismissed.has(last.id)) yourTurn.push(c);
+      } else waiting.push(c);
+    } else if (s.status === "replied" && s.lastContactAt && !dismissed.has(`none-${s.id}`)) {
       // Answered before the CRM and not synced yet: treat as his turn.
       yourTurn.push({ studio: s, last: null, at: new Date(s.lastContactAt) });
     } else if (s.status === "sent" && s.lastContactAt) {
@@ -57,16 +64,19 @@ function Row({ c, mine }: { c: Conv; mine: boolean }) {
       ) : (
         <p className="text-muted">{mine ? "Respondió antes del CRM (sin sincronizar)" : "Mail enviado antes de conectar Gmail"}</p>
       )}
-      {c.last?.threadId && !c.last.id.startsWith("web-") && (
-        <a
-          href={`https://mail.google.com/mail/u/0/#all/${c.last.threadId}`}
-          target="_blank"
-          rel="noreferrer"
-          className="mt-1 inline-block text-xs underline"
-        >
-          Abrir en Gmail
-        </a>
-      )}
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        {mine && <InboxActions studioId={c.studio.id} messageId={c.last?.id ?? `none-${c.studio.id}`} />}
+        {c.last?.threadId && !c.last.id.startsWith("web-") && (
+          <a
+            href={`https://mail.google.com/mail/u/0/#all/${c.last.threadId}`}
+            target="_blank"
+            rel="noreferrer"
+            className="text-xs underline"
+          >
+            Abrir en Gmail
+          </a>
+        )}
+      </div>
     </li>
   );
 }
@@ -94,8 +104,16 @@ function Column({ title, hint, items, mine }: { title: string; hint: string; ite
   );
 }
 
-export function Conversations({ messages, studios }: { messages: StudioMessageRow[]; studios: StudioRow[] }) {
-  const { yourTurn, waiting } = splitConversations(messages, studios);
+export function Conversations({
+  messages,
+  studios,
+  dismissed,
+}: {
+  messages: StudioMessageRow[];
+  studios: StudioRow[];
+  dismissed: Set<string>;
+}) {
+  const { yourTurn, waiting } = splitConversations(messages, studios, dismissed);
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <Column title="Te toca responder" hint="El estudio escribió último" items={yourTurn} mine />
