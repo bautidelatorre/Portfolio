@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { Fragment, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { BRAND_CATEGORIES, brandDraft } from "@/lib/studios/potential-brands";
 import type { StudioRow } from "@/lib/db/schema";
 import { NICHES, addNicheLink, guessStudioNiche, nicheUrl } from "@/lib/niches";
 import { TEMPLATE_LABELS, replyTemplate, type TemplateId } from "@/lib/studios/replies";
@@ -77,7 +78,9 @@ export function StudiosManager({
   rates,
   clicks = [],
   replySubjects = {},
+  mode = "studios",
 }: {
+  mode?: "studios" | "brands";
   studios: StudioRow[];
   openId?: number;
   sendMode?: "none" | "reconnect" | "ready";
@@ -92,6 +95,7 @@ export function StudiosManager({
   // a mail disappears from here and can't be written to twice by mistake.
   const [filter, setFilter] = useState<"all" | StudioStatus>(() => {
     const opened = studios.find((s) => s.id === openId);
+    if (mode === "brands") return "all";
     return opened ? (opened.status as StudioStatus) : "pending";
   });
   const [adding, setAdding] = useState(false);
@@ -141,7 +145,7 @@ export function StudiosManager({
             {s === "all" ? "Todos" : STATUS_LABELS[s]} ({counts[s] ?? 0})
           </button>
         ))}
-        <div className="ml-auto flex gap-2">
+        <div className={`ml-auto gap-2 ${mode === "brands" ? "hidden" : "flex"}`}>
           <button
             type="button"
             disabled={isPending}
@@ -171,7 +175,18 @@ export function StudiosManager({
         </div>
       )}
 
-      {studios.length === 0 && (
+      {mode === "brands" && (
+        <p className="mt-4 rounded-xl bg-black/[0.03] p-3 text-sm text-muted">
+          Marcas de producto de EE.UU. y Europa, agrupadas por rubro. Los seguidores están sin confirmar: abrí
+          su Instagram antes de escribirles. El primer mensaje de cada una es el borrador del documento{" "}
+          <a href="https://claude.ai/artifact/8ZQnUQ8VoSzMqSKLePne63" target="_blank" rel="noreferrer" className="underline">
+            Mensajes para las 10 marcas
+          </a>
+          ; si lo editaste ahí, copiá la versión nueva.
+        </p>
+      )}
+
+      {studios.length === 0 && mode === "studios" && (
         <p className="mt-8 text-sm text-muted">
           Todavía no hay estudios. Tocá “Cargar lista inicial” para cargar los 16 estudios de la
           investigación, o agregá uno a mano.
@@ -179,9 +194,17 @@ export function StudiosManager({
       )}
 
       <div className="mt-6 space-y-3">
-        {visible.map((studio) => (
+        {(mode === "brands" ? sortByCategory(visible) : visible).map((studio, i, list) => (
+          <Fragment key={`${studio.id}-${new Date(studio.updatedAt).getTime()}`}>
+          {mode === "brands" && studio.category !== list[i - 1]?.category && (
+            <h3 className="pt-4 text-sm font-semibold first:pt-0">
+              {studio.category || "Sin rubro"}{" "}
+              <span className="font-normal text-muted">
+                ({list.filter((s) => s.category === studio.category).length})
+              </span>
+            </h3>
+          )}
           <StudioCard
-            key={`${studio.id}-${new Date(studio.updatedAt).getTime()}`}
             studio={studio}
             startOpen={studio.id === openId}
             sendMode={sendMode}
@@ -219,10 +242,20 @@ export function StudiosManager({
               if (confirm(`¿Borrar "${studio.name}"?`)) act(() => deleteStudio(studio.id));
             }}
           />
+          </Fragment>
         ))}
       </div>
     </div>
   );
+}
+
+// Clientes potenciales: brands grouped by category, in the research order.
+function sortByCategory(list: StudioRow[]) {
+  const rank = (c: string) => {
+    const i = (BRAND_CATEGORIES as readonly string[]).indexOf(c);
+    return i === -1 ? 99 : i;
+  };
+  return [...list].sort((a, b) => rank(a.category) - rank(b.category));
 }
 
 function StudioCard({
@@ -253,7 +286,7 @@ function StudioCard({
   onDelete: () => void;
 }) {
   const [open, setOpen] = useState<"message" | "edit" | null>(startOpen ? "message" : null);
-  const generated = useMemo(() => buildMessage(studio), [studio]);
+  const generated = useMemo(() => brandDraft(studio.name) ?? buildMessage(studio), [studio]);
   const contacted = studio.status !== "pending" || !!studio.lastContactAt;
   const replied = !!replySubject || ["replied", "client"].includes(studio.status);
   const suggested: TemplateId = !contacted
@@ -326,6 +359,16 @@ function StudioCard({
               {STATUS_LABELS[status]}
             </span>
             <InterestBadge interest={studio.interest} />
+            {studio.instagram && (
+              <a
+                href={studio.instagram}
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-full bg-pink-50 px-2 py-0.5 text-xs text-pink-700 hover:underline"
+              >
+                Instagram ↗
+              </a>
+            )}
             {realClicks.length > 0 && (
               <span
                 className="rounded-full bg-sky-50 px-2 py-0.5 text-xs text-sky-700"

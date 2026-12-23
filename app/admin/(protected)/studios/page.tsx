@@ -21,6 +21,7 @@ const TABS = [
   { id: "seguimiento", label: "Seguimiento", hint: "Recontactar", icon: "M20 12a8 8 0 1 1-3-6.3M20 4v5h-5" },
   { id: "calendario", label: "Calendario", hint: "Reuniones", icon: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5" },
   { id: "estudios", label: "Estudios", hint: "Contactos", icon: "M4 20V8l8-4 8 4v12M9 20v-6h6v6" },
+  { id: "potenciales", label: "Clientes potenciales", hint: "Marcas por rubro", icon: "M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z" },
   { id: "pipeline", label: "Pipeline", hint: "Etapas", icon: "M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v5h-4z" },
   { id: "clientes", label: "Clientes", hint: "Trabajos", icon: "M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M4 21c0-4 4-6 8-6s8 2 8 6" },
   { id: "ajustes", label: "Ajustes", hint: "Gmail y metas", icon: "M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6M19 12l2-1-2-4-2 1-2-1.5V4h-4v2.5L9 8 7 7 5 11l2 1v1l-2 1 2 4 2-1 2 1.5V20h4v-2.5l2-1.5 2 1 2-4-2-1z" },
@@ -33,12 +34,16 @@ export default async function StudiosPage({
 }) {
   const params = await searchParams;
   const tabParam = typeof params.tab === "string" ? params.tab : "panel";
-  const tab = TABS.some((t) => t.id === tabParam) ? tabParam : "panel";
+  const requestedTab = TABS.some((t) => t.id === tabParam) ? tabParam : "panel";
   const openId = typeof params.studio === "string" ? Number(params.studio) : undefined;
   const notice = typeof params.gmail === "string" ? params.gmail : null;
   const newMeetingFor = typeof params.new === "string" ? Number(params.new) : undefined;
 
   const data = await getCrmData();
+  // Links to a studio card point at "Estudios"; a brand's card lives in
+  // "Clientes potenciales".
+  const openIsBrand = data.studios.find((s) => s.id === openId)?.segment === "brand";
+  const tab = requestedTab === "estudios" && openIsBrand ? "potenciales" : requestedTab;
   const clientData = tab === "clientes" ? await getClients() : null;
   const now = data.now;
   const dismissed = new Set(data.dismissed);
@@ -162,8 +167,19 @@ export default async function StudiosPage({
           <FollowUp states={states} now={now} followUpAfterDays={data.goals.followUpAfterDays} />
         )}
         {tab === "bandeja" && <Inbox messages={data.messages} studios={data.studios} dismissed={data.dismissed} />}
+        {tab === "potenciales" && (
+          <StudiosManager
+            mode="brands"
+            studios={data.studios.filter((s) => s.segment === "brand")}
+            openId={openId}
+            sendMode={!data.gmail ? "none" : data.gmail.canSend ? "ready" : "reconnect"}
+            rates={data.rates}
+            clicks={data.clicks}
+            replySubjects={replySubjects}
+          />
+        )}
         {tab === "estudios" && <StudiosManager
-            studios={data.studios}
+            studios={data.studios.filter((s) => s.segment !== "brand")}
             openId={openId}
             sendMode={!data.gmail ? "none" : data.gmail.canSend ? "ready" : "reconnect"}
             rates={data.rates}

@@ -46,6 +46,9 @@ const STATEMENTS = [
     created_at timestamp NOT NULL DEFAULT now()
   )`,
   sql`ALTER TABLE studios ADD COLUMN IF NOT EXISTS next_follow_up timestamp`,
+  sql`ALTER TABLE studios ADD COLUMN IF NOT EXISTS segment text NOT NULL DEFAULT 'studio'`,
+  sql`ALTER TABLE studios ADD COLUMN IF NOT EXISTS category text NOT NULL DEFAULT ''`,
+  sql`ALTER TABLE studios ADD COLUMN IF NOT EXISTS instagram text NOT NULL DEFAULT ''`,
   sql`ALTER TABLE meetings ADD COLUMN IF NOT EXISTS google_event_id text NOT NULL DEFAULT ''`,
   sql`CREATE TABLE IF NOT EXISTS tracked_links (
     code text PRIMARY KEY,

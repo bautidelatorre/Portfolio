@@ -1,0 +1,272 @@
+// "Clientes potenciales": emerging product brands (US/Europe, Instagram
+// 10k-50k followers, still to confirm) found on 2026-12-23. Categories and
+// contacts from the research thread; the first message of each one is the
+// draft Bauti reviews in the doc "Mensajes para las 10 marcas"
+// (https://claude.ai/artifact/8ZQnUQ8VoSzMqSKLePne63). Nothing is sent on
+// its own: he plans to write to them on Monday 4 January.
+
+export const BRAND_CATEGORIES = [
+  "Iluminación",
+  "Mobiliario",
+  "Mesa y cocina",
+  "Decoración y objetos",
+  "Mascotas",
+] as const;
+
+export type PotentialBrand = {
+  name: string;
+  category: (typeof BRAND_CATEGORIES)[number];
+  instagram: string;
+  website: string;
+  location: string;
+  language: "es" | "en";
+  contact: string; // email, or the Instagram link when there is none
+  whatTheyDo: string;
+  offerNote: string;
+  services: string; // A-D codes used by the CRM
+  subject: string;
+  body: string;
+};
+
+const SIGN_EN = "Best regards,\nBautista de la Torre";
+const WEB_EN = "You can see my work here: https://bautidelatorre.vercel.app";
+const TEST_EN = "If it sounds useful, I’d be happy to do a short test piece so you can see how I work.";
+
+export const POTENTIAL_BRANDS: PotentialBrand[] = [
+  {
+    name: "houseof",
+    category: "Iluminación",
+    instagram: "https://www.instagram.com/houseofdotcom/",
+    website: "https://www.houseof.com/",
+    location: "Reino Unido",
+    language: "en",
+    contact: "partners@houseof.com",
+    whatTheyDo: "Lámparas diseñadas por ellos y fabricadas afuera, con lanzamientos frecuentes.",
+    offerNote: "Planos CAD para fábrica y renders de catálogo.",
+    services: "A,B",
+    subject: "3D modelling, renders & CAD for new houseof lights",
+    body: `Hi houseof team,
+
+I’m Bautista de la Torre, an industrial designer based in Córdoba, Argentina, specialised in furniture and product.
+
+I saw that you design all your lighting in house and have it made abroad. I can support your team on new collections with 3D models, CAD drawings ready for the factory, and photoreal renders in different finishes and room settings, so you can prepare a launch before the first samples arrive.
+
+${WEB_EN}
+
+If this isn’t the right address, I’d be grateful if you could pass it on to your design team. I’d be happy to do a short test piece so you can see how I work.
+
+${SIGN_EN}`,
+  },
+  {
+    name: "Gofi",
+    category: "Iluminación",
+    instagram: "https://www.instagram.com/gofi.es/",
+    website: "https://gofi.es/es/",
+    location: "Barcelona, España",
+    language: "es",
+    contact: "info@gofi.es",
+    whatTheyDo: "Lámparas y muebles hechos en España, con muchas versiones por modelo.",
+    offerNote: "Renders de variantes de color.",
+    services: "B",
+    subject: "Modelado 3D y renders para Gofi",
+    body: `Hola, equipo de Gofi:
+
+Soy Bautista de la Torre, diseñador industrial de Córdoba, Argentina, especializado en mobiliario.
+
+Vi las novedades de la colección, como la Fa en rojo y amarillo y la Pisco en sus distintos acabados. Puedo ayudarles a mostrar cada versión con renders fotorrealistas, solos o ambientados, sin tener que fotografiar cada una. Para las piezas nuevas, también hago modelado 3D y planos CAD para producción.
+
+Pueden ver mi trabajo acá: https://bautidelatorre.vercel.app
+
+Si les resulta útil, con gusto hago una pieza de prueba para que vean cómo trabajo.
+
+Saludos,
+Bautista de la Torre`,
+  },
+  {
+    name: "Wooj",
+    category: "Iluminación",
+    instagram: "https://www.instagram.com/wooj.design/",
+    website: "https://wooj.design/",
+    location: "Brooklyn, EE.UU.",
+    language: "en",
+    contact: "henya@wooj.design",
+    whatTheyDo: "Lámparas impresas en 3D en su propio taller.",
+    offerNote: "Solo renders de campaña y catálogo: el modelado ya lo resuelven ellos.",
+    services: "B",
+    subject: "Photoreal renders for Wooj lamps",
+    body: `Hi Henya,
+
+I’m Bautista de la Torre, an industrial designer based in Córdoba, Argentina, specialised in furniture and product.
+
+I really like the Wavy Lamp and how the light comes through the printed layers. You already have the 3D side covered in your studio, so I’d like to offer the next step: photoreal renders from your existing files, with each lamp switched on in different rooms and colours, for launches, product pages and social media.
+
+${WEB_EN}
+
+If it sounds useful, I’d be happy to do a short test render so you can see how I work.
+
+${SIGN_EN}`,
+  },
+  {
+    name: "Dimwit",
+    category: "Iluminación",
+    instagram: "https://www.instagram.com/dimwitworld",
+    website: "https://dimwit.world/",
+    location: "Portland, EE.UU.",
+    language: "en",
+    contact: "hello@dimwit.world",
+    whatTheyDo: "Dimmers de latón macizo con perillas y placas intercambiables.",
+    offerNote: "Renders de todas las combinaciones de color y modelado de nuevas perillas.",
+    services: "B",
+    subject: "Renders for every Dimwit knob and plate combination",
+    body: `Hi Dimwit team,
+
+I’m Bautista de la Torre, an industrial designer based in Córdoba, Argentina.
+
+I love that you turned a dimmer switch into an object worth looking at. With interchangeable knobs and plates, the number of combinations grows fast, and photographing all of them is a lot of work. I can model the parts in 3D and render every combination, on its own or on a wall in a real-looking room. I can also help with 3D models and CAD drawings for new pieces, such as the 3-way version you have coming.
+
+${WEB_EN}
+
+${TEST_EN}
+
+${SIGN_EN}`,
+  },
+  {
+    name: "Mod Studios",
+    category: "Mobiliario",
+    instagram: "https://www.instagram.com/_modstudios",
+    website: "https://modstudios.co/",
+    location: "Alemania",
+    language: "en",
+    contact: "info@modstudios.co",
+    whatTheyDo: "Bandeja de aluminio anodizado; preparan 4 objetos más y una línea de muebles modulares en prototipo final.",
+    offerNote: "Planos CAD y renders de lanzamiento de la línea modular.",
+    services: "A,B",
+    subject: "3D modelling, renders & CAD for your modular line",
+    body: `Hi Mod Studios team,
+
+I’m Bautista de la Torre, an industrial designer based in Córdoba, Argentina, specialised in furniture.
+
+I came across the Essentials Tray and read that your modular furniture line is at its final prototype stage. I can help you get it ready for launch: 3D models of each module, CAD drawings for production, and photoreal renders of the different configurations and anodized colours before you have stock to photograph.
+
+${WEB_EN}
+
+${TEST_EN}
+
+${SIGN_EN}`,
+  },
+  {
+    name: "RAD Furniture",
+    category: "Mobiliario",
+    instagram: "https://www.instagram.com/radfurniture",
+    website: "https://radfurniture.com/",
+    location: "Los Ángeles, EE.UU.",
+    language: "en",
+    contact: "hi@radfurniture.com",
+    whatTheyDo: "Mesas, sillas y bancos de acero para interior y exterior (desde 2010, la menos emergente).",
+    offerNote: "Renders de ambiente y modelos 3D para que los usen arquitectos.",
+    services: "B",
+    subject: "3D models & renders for RAD Furniture",
+    body: `Hi RAD team,
+
+I’m Bautista de la Torre, an industrial designer based in Córdoba, Argentina, specialised in furniture.
+
+I like how your steel tables and seating work both indoors and outdoors. For your commercial clients, I can prepare 3D models of your pieces and photoreal renders in the setting of each project, in any of your colours. I can also support new designs with 3D modelling and CAD drawings for your shop.
+
+${WEB_EN}
+
+If this isn’t the right address, I’d be grateful if you could pass it on. I’d be happy to do a short test piece so you can see how I work.
+
+${SIGN_EN}`,
+  },
+  {
+    name: "Forks Plus",
+    category: "Mesa y cocina",
+    instagram: "https://www.instagram.com/forks_plus",
+    website: "https://forks.plus/",
+    location: "Brooklyn, EE.UU.",
+    language: "en",
+    contact: "https://www.instagram.com/forks_plus",
+    whatTheyDo: "Cubiertos de acero con mangos de colores; evalúa cucharas de café y piezas de servir.",
+    offerNote: "Modelado y planos de las piezas nuevas, renders por color. Sin mail: va por mensaje directo de Instagram.",
+    services: "A,B",
+    subject: "Instagram DM",
+    body: "Hi Kelsey! I’m Bautista, an industrial designer from Argentina. I read your Figma interview and loved how you taught yourself to make flatware. You mentioned coffee spoons and serving utensils as possible next pieces. I can help with 3D models, CAD drawings for production and photoreal renders in every handle colour. My work: https://bautidelatorre.vercel.app. Happy to do a short test piece if it sounds useful!",
+  },
+  {
+    name: "Second Helping",
+    category: "Mesa y cocina",
+    instagram: "https://www.instagram.com/secondhelpingco",
+    website: "https://www.secondhelping.co.uk/",
+    location: "Londres, Reino Unido",
+    language: "en",
+    contact: "support@secondhelping.co.uk",
+    whatTheyDo: "Mantequeras pintadas a mano, una de ellas en preventa.",
+    offerNote: "Renders para vender en preventa y modelado de piezas nuevas.",
+    services: "A,B",
+    subject: "3D modelling & renders for Second Helping",
+    body: `Hi Matilda,
+
+I’m Bautista de la Torre, an industrial designer based in Córdoba, Argentina.
+
+The Big Butt Butter Dish made me smile, and I like how much character your pieces have. I saw that the Fancy Butter Dish is on pre-order. I can help you present new pieces before they are made, with 3D models and photoreal renders on a styled table, and prepare CAD drawings for whoever produces them.
+
+${WEB_EN}
+
+${TEST_EN}
+
+${SIGN_EN}`,
+  },
+  {
+    name: "pretti.cool",
+    category: "Decoración y objetos",
+    instagram: "https://www.instagram.com/pretti.cool",
+    website: "https://www.pretti.cool/",
+    location: "Houston, EE.UU.",
+    language: "en",
+    contact: "howdy@pretti.cool",
+    whatTheyDo: "Objetos para el hogar hechos a pedido; toman proyectos a medida para hoteles y marcas.",
+    offerNote: "Renders para aprobar piezas a medida y modelado para moldes.",
+    services: "A,B",
+    subject: "3D models & renders for your custom projects",
+    body: `Hi pretti.cool team,
+
+I’m Bautista de la Torre, an industrial designer based in Córdoba, Argentina.
+
+I saw that you take on custom projects for hotels, restaurants and other brands. I can help you get those approved faster with photoreal renders of each piece in the client’s colours, before you make anything. I also do 3D modelling and CAD drawings that can be used to prepare moulds for new products.
+
+${WEB_EN}
+
+${TEST_EN}
+
+${SIGN_EN}`,
+  },
+  {
+    name: "LucyBalu",
+    category: "Mascotas",
+    instagram: "https://www.instagram.com/lucybalu",
+    website: "https://lucybalu.com/",
+    location: "Alemania",
+    language: "en",
+    contact: "service@lucybalu.com",
+    whatTheyDo: "Muebles de diseño para gatos.",
+    offerNote: "Renders de ambiente y variantes de material, más CAD de piezas nuevas.",
+    services: "B,D",
+    subject: "3D modelling & renders for LucyBalu cat furniture",
+    body: `Hi LucyBalu team,
+
+I’m Bautista de la Torre, an industrial designer based in Córdoba, Argentina, specialised in furniture.
+
+I like that you treat cat furniture as real furniture, made to be seen at home. I can help you show it that way: photoreal renders of each piece in different interiors, materials and colours, without a photo shoot for every version. For new products, I also do 3D modelling and CAD drawings for production.
+
+${WEB_EN}
+
+If it sounds useful, could you pass this on to your product team? I’d be happy to do a short test piece so you can see how I work.
+
+${SIGN_EN}`,
+  },
+];
+
+export function brandDraft(name: string) {
+  const b = POTENTIAL_BRANDS.find((x) => x.name === name);
+  return b ? { subject: b.subject, body: b.body } : null;
+}

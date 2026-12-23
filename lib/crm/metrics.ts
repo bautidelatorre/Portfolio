@@ -175,7 +175,8 @@ export function buildMissions(
   const sendUrgency: Urgency =
     ratio >= 1 ? "ok" : hourOfDay < 12 ? "soon" : hourOfDay < 18 ? "late" : "critical";
   const suggestions = states
-    .filter((s) => s.studio.status === "pending" && !s.lastOut)
+    // Brands (Clientes potenciales) are written to on a date Bauti picks.
+    .filter((s) => s.studio.status === "pending" && !s.lastOut && s.studio.segment !== "brand")
     .sort((a, b) => a.studio.priority - b.studio.priority || b.waitingHours - a.waitingHours)
     .slice(0, Math.max(goal - done, 0) + 2)
     .map((state) => ({ state, detail: `Prioridad ${state.studio.priority} · en lista ${formatWait(state.waitingHours)}` }));

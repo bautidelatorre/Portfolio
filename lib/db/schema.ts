@@ -172,6 +172,10 @@ export const studios = pgTable("studios", {
   proposedMeeting: text("proposed_meeting").notNull().default(""),
   // Follow-up tab: when to recontact a studio that hasn't answered.
   nextFollowUp: timestamp("next_follow_up"),
+  // "studio" (design studios) or "brand" (Clientes potenciales tab).
+  segment: text("segment").notNull().default("studio"),
+  category: text("category").notNull().default(""),
+  instagram: text("instagram").notNull().default(""),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

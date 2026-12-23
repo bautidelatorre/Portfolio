@@ -21,6 +21,7 @@ import { canMeet, canSend, disconnectGmail, getGmailConnection, gmailSend } from
 import { isEmail } from "@/lib/studios/templates";
 import { FOUND_EMAILS } from "@/lib/studios/contact-emails";
 import { REPLIED_STUDIOS } from "@/lib/studios/replied-studios";
+import { POTENTIAL_BRANDS } from "@/lib/studios/potential-brands";
 import { syncGmail, type SyncResult } from "@/lib/crm/sync";
 import { trackLinks } from "@/lib/crm/tracking";
 import { bellKey, getDismissed, getSeen, markBell, setDismissed } from "@/lib/crm/seen";
@@ -160,6 +161,7 @@ export async function getCrmData(): Promise<CrmData> {
   await ensureTable();
   await fillFoundEmails();
   await addRepliedStudios();
+  await addPotentialBrands();
   const [studioRows, messages, meetingRows, goals, connection, lastSync, clicks, rates] = await Promise.all([
     db.select().from(studios).orderBy(asc(studios.priority), asc(studios.name)),
     db.select().from(studioMessages),
@@ -584,6 +586,34 @@ async function fillFoundEmails() {
       .set({ contact: email, notes, updatedAt: new Date() })
       .where(eq(studios.id, s.id));
   }
+}
+
+// "Clientes potenciales": the product brands found on 2026-12-23, added once.
+async function addPotentialBrands() {
+  if (await kvGet<boolean>("potential_brands_v1")) return;
+  const rows = await db.select().from(studios);
+  const names = new Set(rows.map((s) => s.name.trim().toLowerCase()));
+  const fresh = POTENTIAL_BRANDS.filter((b) => !names.has(b.name.toLowerCase()));
+  if (fresh.length > 0) {
+    await db.insert(studios).values(
+      fresh.map((b) => ({
+        name: b.name,
+        location: b.location,
+        language: b.language,
+        priority: 2,
+        services: b.services,
+        whatTheyDo: b.whatTheyDo,
+        offerNote: b.offerNote,
+        contact: b.contact,
+        status: "pending",
+        notes: `Web: ${b.website} · Seguidores sin confirmar (10 a 50 mil).`,
+        segment: "brand",
+        category: b.category,
+        instagram: b.instagram,
+      }))
+    );
+  }
+  await kvSet("potential_brands_v1", true);
 }
 
 // Studios that answered before the CRM existed (see lib/studios/replied-studios).
