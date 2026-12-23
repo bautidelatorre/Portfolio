@@ -11,6 +11,7 @@ export const BRAND_CATEGORIES = [
   "Mesa y cocina",
   "Decoración y objetos",
   "Mascotas",
+  "Deportes",
 ] as const;
 
 export type PotentialBrand = {
@@ -26,6 +27,7 @@ export type PotentialBrand = {
   services: string; // A-D codes used by the CRM
   subject: string;
   body: string;
+  followers?: string; // note for the card when it differs from "sin confirmar"
 };
 
 const SIGN_EN = "Best regards,\nBautista de la Torre";
@@ -263,6 +265,66 @@ ${WEB_EN}
 If it sounds useful, could you pass this on to your product team? I’d be happy to do a short test piece so you can see how I work.
 
 ${SIGN_EN}`,
+  },
+  {
+    name: 'HEAD Snowboards',
+    category: "Deportes",
+    instagram: 'https://www.instagram.com/head_snowboards/',
+    website: "https://www.head.com/",
+    location: "Kennelbach, Austria (HEAD Sport)",
+    language: "en",
+    contact: 'https://www.instagram.com/head_snowboards/',
+    whatTheyDo: 'Tablas, botas y fijaciones de snowboard (línea 26/27).',
+    offerNote: 'Renders de tablas, botas y fijaciones, y despieces que muestren la construcción. Sin mail: va por mensaje directo de Instagram.',
+    services: "B",
+    subject: "Instagram DM",
+    body: 'Hi HEAD Snowboards team! I’m Bautista, an industrial designer from Argentina. I saw the PSI Triple BOA boot in the 26/27 line, and there is a lot going on in it that a photo can’t show. I make photoreal product renders and exploded views that explain how a product is built, plus 3D modelling and CAD drawings. My work: https://bautidelatorre.vercel.app. Could you point me to the person who handles product visuals?',
+    followers: "Empresa grande (HEAD), no emergente: puede pasar los 50 mil seguidores.",
+  },
+  {
+    name: 'HEAD Padel',
+    category: "Deportes",
+    instagram: 'https://www.instagram.com/head_padel/',
+    website: "https://www.head.com/",
+    location: "Kennelbach, Austria (HEAD Sport)",
+    language: "en",
+    contact: 'https://www.instagram.com/head_padel/',
+    whatTheyDo: 'Palas de pádel; las Gravity y Speed 2027 estrenan marco sin tubular.',
+    offerNote: 'Renders de palas y despieces del marco y la espuma. Sin mail: va por mensaje directo de Instagram.',
+    services: "B",
+    subject: "Instagram DM",
+    body: 'Hi HEAD Padel team! I’m Bautista, an industrial designer from Argentina. The tubular-free frame on the new Gravity and Speed rackets is a great story to show from the inside. I make photoreal renders and exploded views of products, plus 3D modelling and CAD drawings. My work: https://bautidelatorre.vercel.app. Could you point me to the person who handles product visuals?',
+    followers: "Empresa grande (HEAD), no emergente: puede pasar los 50 mil seguidores.",
+  },
+  {
+    name: 'HEAD Pickleball',
+    category: "Deportes",
+    instagram: 'https://www.instagram.com/head_pickleball/',
+    website: "https://www.head.com/",
+    location: "Kennelbach, Austria (HEAD Sport)",
+    language: "en",
+    contact: 'https://www.instagram.com/head_pickleball/',
+    whatTheyDo: 'Paletas de pickleball en varios modelos y colores.',
+    offerNote: 'Renders de paletas en todos los colores para lanzamientos y tienda. Sin mail: va por mensaje directo de Instagram.',
+    services: "B",
+    subject: "Instagram DM",
+    body: 'Hi HEAD Pickleball team! I’m Bautista, an industrial designer from Argentina. I make photoreal product renders for launches and online stores: every paddle and colour in the same light and angle, plus close-ups of the face and core, without a new photo shoot. I also do 3D modelling and CAD drawings. My work: https://bautidelatorre.vercel.app. Could you point me to the person who handles product visuals?',
+    followers: "Empresa grande (HEAD), no emergente: puede pasar los 50 mil seguidores.",
+  },
+  {
+    name: 'HEAD Ski',
+    category: "Deportes",
+    instagram: 'https://www.instagram.com/head_ski/',
+    website: "https://www.head.com/",
+    location: "Kennelbach, Austria (HEAD Sport)",
+    language: "en",
+    contact: 'https://www.instagram.com/head_ski/',
+    whatTheyDo: 'Esquís, fijaciones y tecnología de esquí.',
+    offerNote: 'Renders de esquís y fijaciones, y visuales de tecnología (capas del esquí). Sin mail: va por mensaje directo de Instagram.',
+    services: "B",
+    subject: "Instagram DM",
+    body: 'Hi HEAD Ski team! I’m Bautista, an industrial designer from Argentina. Most of what makes a ski special is hidden between its layers, and that is what I like to show: photoreal renders and exploded views that explain the construction, plus 3D modelling and CAD drawings. My work: https://bautidelatorre.vercel.app. Could you point me to the person who handles product visuals?',
+    followers: "Empresa grande (HEAD), no emergente: puede pasar los 50 mil seguidores.",
   },
 ];
 

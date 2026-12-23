@@ -588,12 +588,19 @@ async function fillFoundEmails() {
   }
 }
 
-// "Clientes potenciales": the product brands found on 2026-12-23, added once.
+// "Clientes potenciales": each brand in POTENTIAL_BRANDS is added once (kv
+// keeps the names already added, so one Bauti deletes doesn't come back).
 async function addPotentialBrands() {
-  if (await kvGet<boolean>("potential_brands_v1")) return;
+  const added = new Set((await kvGet<string[]>("potential_brands_added")) ?? []);
+  // The first 10 went in with the v1 flag, before the list of names existed.
+  if (added.size === 0 && (await kvGet<boolean>("potential_brands_v1"))) {
+    POTENTIAL_BRANDS.slice(0, 10).forEach((b) => added.add(b.name));
+  }
+  const pending = POTENTIAL_BRANDS.filter((b) => !added.has(b.name));
+  if (pending.length === 0) return;
   const rows = await db.select().from(studios);
   const names = new Set(rows.map((s) => s.name.trim().toLowerCase()));
-  const fresh = POTENTIAL_BRANDS.filter((b) => !names.has(b.name.toLowerCase()));
+  const fresh = pending.filter((b) => !names.has(b.name.toLowerCase()));
   if (fresh.length > 0) {
     await db.insert(studios).values(
       fresh.map((b) => ({
@@ -606,14 +613,15 @@ async function addPotentialBrands() {
         offerNote: b.offerNote,
         contact: b.contact,
         status: "pending",
-        notes: `Web: ${b.website} · Seguidores sin confirmar (10 a 50 mil).`,
+        notes: `Web: ${b.website} · ${b.followers ?? "Seguidores sin confirmar (10 a 50 mil)."}`,
         segment: "brand",
         category: b.category,
         instagram: b.instagram,
       }))
     );
   }
-  await kvSet("potential_brands_v1", true);
+  pending.forEach((b) => added.add(b.name));
+  await kvSet("potential_brands_added", [...added]);
 }
 
 // Studios that answered before the CRM existed (see lib/studios/replied-studios).
