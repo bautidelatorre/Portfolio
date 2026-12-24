@@ -428,6 +428,111 @@ ${TEST_EN}
 ${SIGN_EN}`,
     followers: "Unos 29,5 mil seguidores (estimado de Brandsearch).",
   },
+  {
+    name: "Bigscreen",
+    category: "Tecnología",
+    instagram: "https://www.instagram.com/bigscreenvr/",
+    website: "https://bigscreenvr.com/",
+    location: "Los Ángeles, EE.UU.",
+    language: "en",
+    contact: "press@bigscreenvr.com",
+    whatTheyDo: "Visor de realidad virtual Beyond 2, de 107 g, con carcasa hecha a medida de cada rostro.",
+    offerNote: "Heroshots del visor y despieces que muestren las ópticas y lo chico que es. Mail de prensa.",
+    services: "A,B",
+    subject: "Renders and exploded views for Beyond 2",
+    body: `Hi Bigscreen team,
+
+I’m Bautista de la Torre, an industrial designer based in Córdoba, Argentina.
+
+Beyond 2 is a hard product to photograph: 107 grams and a shell fitted to each face are easier to grasp in a hero render and an exploded view of the optics. I can help you present it with photoreal renders and exploded views, and support mounts and accessories with 3D modelling and CAD drawings for production.
+
+${WEB_EN}
+
+If this isn’t the right address, I’d be grateful if you could pass it on to your product team. I’d be happy to do a short test piece so you can see how I work.
+
+${SIGN_EN}`,
+    followers: "Unos 12 mil seguidores (perfil de Instagram, 23/12).",
+  },
+  {
+    name: "Dygma",
+    category: "Tecnología",
+    instagram: "https://www.instagram.com/dygmalab/",
+    website: "https://dygma.com/",
+    location: "España",
+    language: "es",
+    contact: "contact@dygma.com",
+    whatTheyDo: "Teclados ergonómicos partidos (Raise 2 y Defy) con muchas variantes de color y de switch.",
+    offerNote: "Heroshots por variante y renders de las piezas sueltas. Va en español.",
+    services: "A,B",
+    subject: "Renders y modelado 3D para Dygma",
+    body: `¡Hola! Soy Bauti, diseñador de producto y 3D de Argentina. Me gusta mucho el Defy, sobre todo cómo se ven las piezas sueltas. Ayudo a marcas de producto con modelado 3D, renders fotorrealistas y planos CAD para producción: en su caso, un render por cada variante de color y de switch, sin tener que fotografiar cada combinación. Este es mi trabajo: https://bautidelatorre.vercel.app. ¿Les interesa que lo charlemos?`,
+    followers: "Unos 16 mil seguidores (perfil de Instagram, 23/12).",
+  },
+  {
+    name: "Mudita",
+    category: "Tecnología",
+    instagram: "https://www.instagram.com/wearemudita/",
+    website: "https://mudita.com/",
+    location: "Polonia",
+    language: "en",
+    contact: "pr@mudita.com",
+    whatTheyDo: "Teléfonos y relojes minimalistas con pantalla e-ink.",
+    offerNote: "Heroshots de producto y despieces que muestren la pantalla e-ink. Otro mail: hello@mudita.com.",
+    services: "A,B",
+    subject: "Product renders for Mudita devices",
+    body: `Hi Mudita team,
+
+I’m Bautista de la Torre, an industrial designer based in Córdoba, Argentina.
+
+I like how quiet your phones and clocks look, and how much of the story the e-ink screen carries. I can help you present each device with photoreal renders and exploded views that show the screen and the build, and support new pieces with 3D modelling and CAD drawings for production.
+
+${WEB_EN}
+
+If this isn’t the right address, I’d be grateful if you could pass it on to your product team. I’d be happy to do a short test piece so you can see how I work.
+
+${SIGN_EN}`,
+    followers: "Unos 39 mil seguidores (perfil de Instagram, 23/12).",
+  },
+  {
+    name: "Daylight",
+    category: "Tecnología",
+    instagram: "https://www.instagram.com/daylightco/",
+    website: "https://daylightcomputer.com/",
+    location: "EE.UU.",
+    language: "en",
+    contact: "press@daylightcomputer.com",
+    whatTheyDo: "Tablet DC-1, con pantalla sin luz azul ni parpadeo.",
+    offerNote: "Heroshots del equipo en escena y renders de accesorios. Otro mail: hello@daylightcomputer.com.",
+    services: "A,B",
+    subject: "Photoreal renders for the Daylight computer",
+    body: `Hi Daylight team,
+
+I’m Bautista de la Torre, an industrial designer based in Córdoba, Argentina.
+
+A blue light free, flicker free screen is something people have to see to believe, and that is a lighting problem before it is a photo problem. I can help you present the computer with photoreal renders in context, plus renders and CAD drawings for cases, stands and accessories.
+
+${WEB_EN}
+
+If this isn’t the right address, I’d be grateful if you could pass it on to your product team. I’d be happy to do a short test piece so you can see how I work.
+
+${SIGN_EN}`,
+    followers: "Unos 40 mil seguidores (perfil de Instagram, 23/12).",
+  },
+  {
+    name: "Vaonis",
+    category: "Tecnología",
+    instagram: "https://www.instagram.com/vaonis/",
+    website: "https://vaonis.com/",
+    location: "Sur de Francia",
+    language: "en",
+    contact: "https://www.instagram.com/vaonis/",
+    whatTheyDo: "Telescopios inteligentes (Vespera y Hestia).",
+    offerNote: "Heroshots del telescopio de noche y despieces de la óptica. Sin mail: va por mensaje directo de Instagram.",
+    services: "A,B",
+    subject: "Instagram DM",
+    body: `Hi Vaonis team! I’m Bautista, an industrial designer from Argentina. Vespera and Hestia are beautiful objects, and your feed has to sell both the sky and the instrument. I can help with photoreal renders of each telescope at night, exploded views of the optics, and CAD drawings for accessories. My work: https://bautidelatorre.vercel.app. Happy to do a short test piece if it sounds useful!`,
+    followers: "Unos 41 mil seguidores (perfil de Instagram, 23/12).",
+  },
 ];
 
 // Brands Bauti took off the list: removed from the CRM once if still uncontacted.
