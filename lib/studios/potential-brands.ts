@@ -1,7 +1,7 @@
 // "Clientes potenciales": emerging product brands (US/Europe, Instagram
 // 10k-50k followers, still to confirm) found on 2026-12-23. Categories and
 // contacts from the research thread; the first message of each one is the
-// draft Bauti reviews in the doc "Mensajes para las 10 marcas"
+// draft Bauti reviews in the doc "Mensajes para las marcas"
 // (https://claude.ai/artifact/8ZQnUQ8VoSzMqSKLePne63). Nothing is sent on
 // its own: he plans to write to them on Monday 4 January.
 
@@ -12,6 +12,8 @@ export const BRAND_CATEGORIES = [
   "Decoración y objetos",
   "Mascotas",
   "Deportes",
+  "Tecnología",
+  "Movilidad",
 ] as const;
 
 export type PotentialBrand = {
@@ -325,6 +327,131 @@ ${SIGN_EN}`,
     subject: "Instagram DM",
     body: 'Hi HEAD Ski team! I’m Bautista, an industrial designer from Argentina. Most of what makes a ski special is hidden between its layers, and that is what I like to show: photoreal renders and exploded views that explain the construction, plus 3D modelling and CAD drawings. My work: https://bautidelatorre.vercel.app. Could you point me to the person who handles product visuals?',
     followers: "Empresa grande (HEAD), no emergente: puede pasar los 50 mil seguidores.",
+  },
+  {
+    name: "Beeline",
+    category: "Tecnología",
+    instagram: "https://www.instagram.com/ridebeeline/",
+    website: "https://beeline.co/",
+    location: "Reino Unido",
+    language: "en",
+    contact: "press@beeline.co",
+    whatTheyDo: "Navegadores compactos para bici y moto (Moto II) con ediciones especiales.",
+    offerNote: "Renders y vistas explotadas de cada edición; modelado y CAD de soportes y accesorios. Mail de prensa y colaboraciones.",
+    services: "A,B",
+    subject: "Renders & exploded views for Beeline devices",
+    body: `Hi Beeline team,
+
+I’m Bautista de la Torre, an industrial designer based in Córdoba, Argentina.
+
+I saw the Anniversary and Classic editions of the Moto II, and I like how much you can say with such a small object. I can help you present each edition with photoreal renders and exploded views, and support new mounts and accessories with 3D modelling and CAD drawings for production.
+
+${WEB_EN}
+
+If this isn’t the right address, I’d be grateful if you could pass it on to your product team. I’d be happy to do a short test piece so you can see how I work.
+
+${SIGN_EN}`,
+    followers: "Unos 30,7 mil seguidores (estimado de Brandsearch).",
+  },
+  {
+    name: "AURA Devices",
+    category: "Tecnología",
+    instagram: "https://www.instagram.com/auradevices/",
+    website: "https://auradevices.io/",
+    location: "EE.UU. (a confirmar)",
+    language: "en",
+    contact: "hello@auradevices.io",
+    whatTheyDo: "Correas inteligentes para Apple Watch con sensores (AURA Strap 2).",
+    offerNote: "Vistas explotadas que muestren los sensores, renders en cada color, modelado y CAD de accesorios.",
+    services: "A,B",
+    subject: "Exploded views & renders for AURA Strap",
+    body: `Hi AURA team,
+
+I’m Bautista de la Torre, an industrial designer based in Córdoba, Argentina.
+
+The AURA Strap 2 fits a lot of technology into something that looks like a regular watch strap, and that is hard to show in a photo. I can help with exploded views that reveal the sensors, photoreal renders in every colour, and 3D modelling and CAD drawings for new accessories.
+
+${WEB_EN}
+
+${TEST_EN}
+
+${SIGN_EN}`,
+    followers: "Unos 23,8 mil seguidores (estimado de Brandsearch).",
+  },
+  {
+    name: "LEKKER Bikes",
+    category: "Movilidad",
+    instagram: "https://www.instagram.com/lekkerbikes/",
+    website: "https://lekkerbikes.com/",
+    location: "Países Bajos",
+    language: "en",
+    contact: "info.eu@lekkerbikes.com",
+    whatTheyDo: "Bicicletas urbanas y eléctricas de diseño (Amsterdam, Jordaan).",
+    offerNote: "Renders de cada modelo y color, en estudio o en la calle; modelado y CAD de portaequipajes, soportes y accesorios.",
+    services: "A,B",
+    subject: "3D renders & CAD for LEKKER Bikes",
+    body: `Hi LEKKER team,
+
+I’m Bautista de la Torre, an industrial designer based in Córdoba, Argentina.
+
+I like how clean the lines of the Amsterdam and Jordaan models are. I can help you show every model and colour with photoreal renders, in the studio or on the street, before the bikes are in stock. I also do 3D modelling and CAD drawings for production, for example for racks, mounts and other accessories.
+
+${WEB_EN}
+
+If it sounds useful, could you pass this on to your product or marketing team? I’d be happy to do a short test piece so you can see how I work.
+
+${SIGN_EN}`,
+    followers: "Unos 39,7 mil seguidores (estimado de Brandsearch).",
+  },
+  {
+    name: "Modern Shelving",
+    category: "Mobiliario",
+    instagram: "https://www.instagram.com/modernshelving/",
+    website: "https://modernshelving.com/",
+    location: "EE.UU.",
+    language: "en",
+    contact: "support@modernshelving.com",
+    whatTheyDo: "Sistemas de estanterías de aluminio a medida; diseñan una propuesta gratis para cada cliente.",
+    offerNote: "Renders de la propuesta en la pared del cliente para ayudar a cerrar la venta; modelos 3D del sistema y CAD de componentes nuevos.",
+    services: "A,B",
+    subject: "Photoreal renders for your custom shelving designs",
+    body: `Hi Modern Shelving team,
+
+I’m Bautista de la Torre, an industrial designer based in Córdoba, Argentina, specialised in furniture.
+
+I saw that you design each system from a photo of the customer’s wall. I can turn those designs into photoreal renders of the finished shelves in the customer’s own room, with the right aluminium finish, so it’s easier for them to say yes. I can also build clean 3D models of your system and CAD drawings for new components.
+
+${WEB_EN}
+
+If it sounds useful, could you pass this on to your design team? I’d be happy to do a short test piece so you can see how I work.
+
+${SIGN_EN}`,
+    followers: "Unos 46,7 mil seguidores (estimado de Brandsearch).",
+  },
+  {
+    name: "The House Upstairs",
+    category: "Mobiliario",
+    instagram: "https://www.instagram.com/shopthehouseupstairs/",
+    website: "https://thehouseupstairs.co.uk/",
+    location: "Reino Unido",
+    language: "en",
+    contact: "hello@thehouseupstairs.co.uk",
+    whatTheyDo: "Otomanas y tapizados que se hacen en cualquier tela.",
+    offerNote: "Modelar cada forma y renderizarla en las telas que elijan, sola o ambientada.",
+    services: "A,B",
+    subject: "Renders of your ottomans in any fabric",
+    body: `Hi The House Upstairs team,
+
+I’m Bautista de la Torre, an industrial designer based in Córdoba, Argentina, specialised in furniture.
+
+I love that customers can order your ottomans in any fabric, but it also means most combinations never get photographed. I can model each shape in 3D and render it in the fabrics you choose, on its own or in a styled room, so customers can see their piece before you make it.
+
+${WEB_EN}
+
+${TEST_EN}
+
+${SIGN_EN}`,
+    followers: "Unos 29,5 mil seguidores (estimado de Brandsearch).",
   },
 ];
 
