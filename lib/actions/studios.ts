@@ -21,7 +21,7 @@ import { canMeet, canSend, disconnectGmail, getGmailConnection, gmailSend } from
 import { isEmail } from "@/lib/studios/templates";
 import { FOUND_EMAILS } from "@/lib/studios/contact-emails";
 import { REPLIED_STUDIOS } from "@/lib/studios/replied-studios";
-import { POTENTIAL_BRANDS } from "@/lib/studios/potential-brands";
+import { POTENTIAL_BRANDS, REMOVED_BRANDS } from "@/lib/studios/potential-brands";
 import { syncGmail, type SyncResult } from "@/lib/crm/sync";
 import { trackLinks } from "@/lib/crm/tracking";
 import { bellKey, getDismissed, getSeen, markBell, setDismissed } from "@/lib/crm/seen";
@@ -228,8 +228,7 @@ export async function disconnectGmailAction(): Promise<Result> {
 
 export async function deleteStudio(id: number): Promise<Result> {
   return run(async () => {
-    await db.delete(studioMessages).where(eq(studioMessages.studioId, id));
-    await db.delete(studios).where(eq(studios.id, id));
+    await deleteStudioRows(id);
   });
 }
 
@@ -591,6 +590,7 @@ async function fillFoundEmails() {
 // "Clientes potenciales": each brand in POTENTIAL_BRANDS is added once (kv
 // keeps the names already added, so one Bauti deletes doesn't come back).
 async function addPotentialBrands() {
+  await removeRetiredBrands();
   const added = new Set((await kvGet<string[]>("potential_brands_added")) ?? []);
   // The first 10 went in with the v1 flag, before the list of names existed.
   if (added.size === 0 && (await kvGet<boolean>("potential_brands_v1"))) {
@@ -622,6 +622,25 @@ async function addPotentialBrands() {
   }
   pending.forEach((b) => added.add(b.name));
   await kvSet("potential_brands_added", [...added]);
+}
+
+// Brands Bauti asked to take off the list. Each name is removed once, and
+// only while it is still uncontacted, so no conversation is lost.
+async function removeRetiredBrands() {
+  const done = new Set((await kvGet<string[]>("potential_brands_removed")) ?? []);
+  const todo = REMOVED_BRANDS.filter((n) => !done.has(n));
+  if (todo.length === 0) return;
+  const rows = await db.select().from(studios).where(eq(studios.segment, "brand"));
+  for (const s of rows) {
+    if (todo.includes(s.name) && s.status === "pending") await deleteStudioRows(s.id);
+  }
+  todo.forEach((n) => done.add(n));
+  await kvSet("potential_brands_removed", [...done]);
+}
+
+async function deleteStudioRows(id: number) {
+  await db.delete(studioMessages).where(eq(studioMessages.studioId, id));
+  await db.delete(studios).where(eq(studios.id, id));
 }
 
 // Studios that answered before the CRM existed (see lib/studios/replied-studios).

@@ -10,7 +10,6 @@ export const BRAND_CATEGORIES = [
   "Mobiliario",
   "Mesa y cocina",
   "Decoración y objetos",
-  "Mascotas",
   "Deportes",
   "Tecnología",
   "Movilidad",
@@ -245,30 +244,6 @@ ${TEST_EN}
 ${SIGN_EN}`,
   },
   {
-    name: "LucyBalu",
-    category: "Mascotas",
-    instagram: "https://www.instagram.com/lucybalu",
-    website: "https://lucybalu.com/",
-    location: "Alemania",
-    language: "en",
-    contact: "service@lucybalu.com",
-    whatTheyDo: "Muebles de diseño para gatos.",
-    offerNote: "Renders de ambiente y variantes de material, más CAD de piezas nuevas.",
-    services: "B,D",
-    subject: "3D modelling & renders for LucyBalu cat furniture",
-    body: `Hi LucyBalu team,
-
-I’m Bautista de la Torre, an industrial designer based in Córdoba, Argentina, specialised in furniture.
-
-I like that you treat cat furniture as real furniture, made to be seen at home. I can help you show it that way: photoreal renders of each piece in different interiors, materials and colours, without a photo shoot for every version. For new products, I also do 3D modelling and CAD drawings for production.
-
-${WEB_EN}
-
-If it sounds useful, could you pass this on to your product team? I’d be happy to do a short test piece so you can see how I work.
-
-${SIGN_EN}`,
-  },
-  {
     name: 'HEAD Snowboards',
     category: "Deportes",
     instagram: 'https://www.instagram.com/head_snowboards/',
@@ -454,6 +429,9 @@ ${SIGN_EN}`,
     followers: "Unos 29,5 mil seguidores (estimado de Brandsearch).",
   },
 ];
+
+// Brands Bauti took off the list: removed from the CRM once if still uncontacted.
+export const REMOVED_BRANDS = ["LucyBalu"];
 
 export function brandDraft(name: string) {
   const b = POTENTIAL_BRANDS.find((x) => x.name === name);
